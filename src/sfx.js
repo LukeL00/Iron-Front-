@@ -42,7 +42,24 @@ const SFX=(()=>{
     SOV:{name:'The Internationale',bpm:80,bpb:4,tonic:60,scale:'maj',lead:'brass',drums:'march',mel:[[67,1],[72,1.5],[71,.5],[74,.75],[72,.25],[67,.75],[64,.25],[69,2],[65,1],[69,1],[74,1.5],[72,.5],[71,.5],[69,.5],[67,.5],[65,.5],[64,3]]},
     JPN:{name:'Kimigayo',bpm:56,bpb:4,tonic:62,scale:'drone',lead:'flute',drums:'none',mel:[[62,1],[60,1],[62,1],[64,1],[67,1],[64,1],[62,2],[64,1],[67,1],[69,1],[67,.5],[69,.5],[74,1],[71,1],[69,1],[67,1],[64,1],[67,1],[69,2],[74,1],[72,1],[74,2],[64,1],[67,1],[69,1],[67,1],[64,1.5],[67,.5],[62,2]]},
     CHN:{name:'Mo Li Hua (Jasmine Flower)',bpm:64,bpb:4,tonic:60,scale:'drone',lead:'flute',drums:'none',mel:[[64,.5],[64,.25],[67,.25],[69,.25],[72,.25],[72,.25],[69,.25],[67,.5],[67,.25],[69,.25],[67,1],[64,.5],[64,.25],[67,.25],[69,.25],[72,.25],[72,.25],[69,.25],[67,.5],[67,.25],[69,.25],[67,1],
-      [67,.5],[67,.5],[67,.5],[64,.25],[67,.25],[69,.5],[69,.5],[67,1],[64,.5],[62,.25],[64,.25],[67,.5],[64,.25],[62,.25],[60,.5],[60,.25],[62,.25],[60,1]]}};
+      [67,.5],[67,.5],[67,.5],[64,.25],[67,.25],[69,.5],[69,.5],[67,1],[64,.5],[62,.25],[64,.25],[67,.5],[64,.25],[62,.25],[60,.5],[60,.25],[62,.25],[60,1]]},
+    // --- more traditional (public-domain) tunes
+    auld:{name:'Auld Lang Syne',bpm:76,bpb:4,tonic:60,scale:'maj',lead:'brass',drums:'hymn',mel:[[55,1],[60,1.5],[60,.5],[60,1],[64,1],[62,1.5],[60,.5],[62,1],[64,.5],[62,.5],[60,1.5],[60,.5],[64,1],[67,1],[69,3],[69,1],[67,1.5],[64,.5],[64,1],[60,1],[62,1.5],[60,.5],[62,1],[64,.5],[62,.5],[60,1.5],[57,.5],[57,1],[55,1],[60,3]]},
+    yankee:{name:'Yankee Doodle',bpm:116,bpb:4,tonic:60,scale:'maj',lead:'brass',drums:'march',mel:[[60,.5],[60,.5],[62,.5],[64,.5],[60,.5],[64,.5],[62,1],[60,.5],[60,.5],[62,.5],[64,.5],[60,1],[59,1],[60,.5],[60,.5],[62,.5],[64,.5],[65,.5],[64,.5],[62,.5],[60,.5],[59,.5],[55,.5],[57,.5],[59,.5],[60,1],[60,1]]},
+    america:{name:'America the Beautiful',bpm:80,bpb:4,tonic:60,scale:'maj',lead:'brass',drums:'hymn',mel:[[67,1.5],[67,.5],[64,1],[64,1],[67,1.5],[67,.5],[62,1],[62,1],[64,1],[65,1],[67,1],[69,1],[71,1],[67,3],[67,1.5],[67,.5],[64,1],[64,1],[67,1.5],[67,.5],[62,1],[62,1],[72,1],[71,1],[69,1],[74,1],[72,4]]},
+    korob:{name:'Korobeiniki',bpm:120,bpb:4,tonic:69,scale:'min',lead:'brass',drums:'march',mel:[[76,1],[71,.5],[72,.5],[74,1],[72,.5],[71,.5],[69,1],[69,.5],[72,.5],[76,1],[74,.5],[72,.5],[71,1.5],[72,.5],[74,1],[76,1],[72,1],[69,1],[69,2],[0,1],[74,1.5],[77,.5],[81,1],[79,.5],[77,.5],[76,1.5],[72,.5],[76,1],[74,.5],[72,.5],[71,1],[71,.5],[72,.5],[74,1],[76,1],[72,1],[69,1],[69,2]]},
+    sakura:{name:'Sakura Sakura',bpm:60,bpb:4,tonic:69,scale:'drone',lead:'flute',drums:'none',mel:[[69,1],[69,1],[71,2],[69,1],[69,1],[71,2],[69,1],[71,1],[72,1],[71,1],[69,1],[71,.5],[69,.5],[65,2],[64,1],[60,1],[64,1],[65,1],[64,1],[64,.5],[60,.5],[59,2],[69,1],[69,1],[71,2],[69,1],[69,1],[71,2],[64,1],[65,1],[71,.5],[69,.5],[65,1],[64,4]]},
+    // --- original compositions in each nation's style
+    poilus:{name:'Marche des Poilus (original)',bpm:116,bpb:4,tonic:67,scale:'maj',lead:'brass',drums:'march',mel:[[67,.5],[71,.5],[74,1],[74,.5],[76,.5],[74,1],[71,1],[72,.5],[74,.5],[76,1],[74,1],[71,1],[69,2],[67,.5],[71,.5],[74,1],[74,.5],[76,.5],[79,1],[78,1],[76,.5],[74,.5],[72,1],[71,1],[69,1],[67,2],[0,1]]},
+    prussia:{name:'Prussian Parade March (original)',bpm:108,bpb:4,tonic:65,scale:'maj',lead:'brass',drums:'march',mel:[[65,1],[69,.5],[72,.5],[77,1.5],[76,.5],[74,1],[72,1],[70,1],[69,1],[67,2],[72,2],[67,1],[70,.5],[69,.5],[67,1],[65,1],[64,1],[67,1],[72,2],[65,1],[69,.5],[72,.5],[77,1.5],[79,.5],[81,1],[79,1],[77,1],[76,1],[74,1],[76,1],[77,2],[77,2]]},
+    bersa:{name:'Bersaglieri Quickstep (original)',bpm:132,bpb:4,tonic:60,scale:'maj',lead:'brass',drums:'march',mel:[[72,.5],[72,.5],[76,.5],[79,.5],[79,1],[76,1],[77,.5],[77,.5],[74,.5],[77,.5],[79,2],[72,.5],[72,.5],[76,.5],[79,.5],[84,1],[79,1],[77,.5],[76,.5],[74,.5],[71,.5],[72,2],[76,.5],[76,.5],[74,.5],[72,.5],[74,1],[71,1],[72,.5],[74,.5],[76,.5],[77,.5],[79,2],[79,.5],[77,.5],[76,.5],[74,.5],[72,1],[74,1],[72,4]]},
+    polonaise:{name:'Polonaise for the Fatherland (original)',bpm:92,bpb:3,tonic:62,scale:'maj',lead:'brass',drums:'hymn',mel:[[69,1],[74,.5],[74,.5],[74,1],[76,1],[78,.5],[76,.5],[74,1],[73,1],[71,1],[69,2],[71,1],[73,1],[74,1],[76,1.5],[74,.5],[73,1],[74,3]]},
+    greatwall:{name:'Song of the Great Wall (original)',bpm:72,bpb:4,tonic:60,scale:'drone',lead:'flute',drums:'none',mel:[[67,1],[69,.5],[72,.5],[74,1],[72,.5],[69,.5],[67,2],[64,1],[67,.5],[69,.5],[67,1],[64,.5],[62,.5],[60,2],[62,1],[64,.5],[67,.5],[69,1],[72,1],[74,1.5],[72,.5],[69,1],[67,1],[69,1],[67,.5],[64,.5],[62,1],[64,1],[60,4]]},
+    victory:{name:'Victory Parade (original)',bpm:112,bpb:4,tonic:60,scale:'maj',lead:'brass',drums:'march',mel:[[67,1],[72,1],[76,1],[79,1],[77,1.5],[76,.5],[74,2],[72,1],[74,1],[76,1],[72,1],[71,2],[67,2],[69,1],[71,1],[72,1],[74,1],[76,1.5],[74,.5],[72,2],[71,1],[69,1],[71,1],[74,1],[72,4]]},
+    fallen:{name:'Hymn for the Fallen (original)',bpm:60,bpb:4,tonic:62,scale:'min',lead:'brass',drums:'hymn',mel:[[62,2],[65,1],[64,1],[62,2],[57,2],[58,2],[62,1],[60,1],[57,4],[65,2],[67,1],[69,1],[70,2],[69,1],[67,1],[65,2],[64,2],[62,4]]}};
+  // which tunes each nation's playlist draws from (plus the shared marches)
+  const NAT_SONGS={GBR:['GBR','auld'],USA:['USA','yankee','america'],FRA:['FRA','poilus'],GER:['GER','prussia'],SOV:['SOV','korob'],JPN:['JPN','sakura'],CHN:['CHN','greatwall'],ITA:['bersa'],POL:['polonaise'],GEN:[]};
+  const SHARED=['march','victory','fallen'];
   const hz=n=>440*Math.pow(2,(n-69)/12);
   const CHORDS={maj:[[0,4,7],[7,11,2],[5,9,0]],min:[[0,3,7],[7,11,2],[5,8,0]]};
   function chordFor(song,n){const pc=((n-song.tonic)%12+12)%12;if(song.scale==='drone'||!n)return 0;const C=CHORDS[song.scale];for(let i=0;i<3;i++)if(C[i].includes(pc))return[0,7,5][i];return 0}
@@ -112,13 +129,15 @@ const SFX=(()=>{
     else if(e.k==='bd')bassDrum(t,.3);
     else if(e.k==='cym')cymbal(t,.07);
     else if(e.k==='roll'){for(let x=0;x<e.d;x+=.055)timpani(t+x,hz(song.tonic-24),.05+.12*x/e.d,.3);timpani(t+e.d,hz(song.tonic-24),.36,2);cymbal(t+e.d,.09)}}
-  let seq=null,cur=null,curSong=null,curStart=0,ptr=0,list=['march'],li=0,nation=null;
-  function nextSong(t){const id=list[li%list.length];li++;curSong=SONGS[id];cur=arrange(curSong);curStart=t;ptr=0;api.nowPlaying=curSong.name}
+  let seq=null,cur=null,curSong=null,curStart=0,ptr=0,list=['march'],li=0,nation=null,lastId=null;
+  function shuffled(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+  function nextSong(t){if(li>=list.length){const pool=nation?[...NAT_SONGS[nation],...NAT_SONGS[nation],...SHARED]:SHARED;let L=shuffled(pool);for(let k=1;k<L.length;k++)if(L[k]===L[k-1]){const j=L.findIndex((x,i)=>i>k&&x!==L[k]);if(j>0)[L[k],L[j]]=[L[j],L[k]]}if(L[0]===lastId&&L.length>1)L.push(L.shift());list=L;li=0}
+    const id=list[li++];lastId=id;curSong=SONGS[id];cur=arrange(curSong);curStart=t;ptr=0;api.nowPlaying=curSong.name}
   function schedule(){
     const now=ac.currentTime;if(!cur)nextSong(now+.1);
     while(ptr<cur.ev.length&&curStart+cur.ev[ptr].at<now+.3){const e=cur.ev[ptr++];play(e,Math.max(now,curStart+e.at),curSong)}
     if(ptr>=cur.ev.length&&now>curStart+cur.len+1.2)nextSong(now+.1)}
-  function setNation(st){const n=st&&SONGS[st]&&st!=='march'?st:null;if(n===nation)return;nation=n;list=n?[n,'march']:['march'];li=0;if(ac)nextSong(ac.currentTime+.4)}
+  function setNation(st){const n=st&&NAT_SONGS[st]?st:null;if(n===nation)return;nation=n;list=n&&NAT_SONGS[n].length?[NAT_SONGS[n][0]]:['march'];li=0;if(ac)nextSong(ac.currentTime+.4)}
   function setMus(){if(!ac||!musGain)return;const v=mode===2?.5*duck:0;musGain.gain.setTargetAtTime(v,ac.currentTime,.4)}
   function startMusic(){if(!ac||seq)return;seq=setInterval(()=>{if(ac.state==='running'&&mode===2)schedule()},90);setMus()}
   const api={
