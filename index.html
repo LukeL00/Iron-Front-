@@ -781,7 +781,13 @@ const SFX=(()=>{
     ac=new AC();const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(ac.destination);
     master=ac.createGain();master.gain.value=.55;master.connect(comp);
     noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    musGain=ac.createGain();musGain.gain.value=0;musGain.connect(master);
+    musGain=ac.createGain();musGain.gain.value=0;
+    { // music bus: dry + convolution reverb with a synthetic 2.8 s hall impulse
+      const len=Math.round(ac.sampleRate*2.8),ir=ac.createBuffer(2,len,ac.sampleRate);
+      for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++){const x=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-x,2.6)*(i<ac.sampleRate*.012?i/(ac.sampleRate*.012):1)}}
+      const rev=ac.createConvolver();rev.buffer=ir;const wet=ac.createGain();wet.gain.value=.42;const dry=ac.createGain();dry.gain.value=.8;
+      const lo=ac.createBiquadFilter();lo.type='highshelf';lo.frequency.value=5000;lo.gain.value=-6; // soften the top end
+      musGain.connect(lo);lo.connect(dry);dry.connect(master);lo.connect(rev);rev.connect(wet);wet.connect(master)}
     return ac}
   const unlock=()=>{init();if(ac&&ac.state==='suspended')ac.resume();startMusic()};
   ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,unlock,{passive:true}));
@@ -826,8 +832,10 @@ const SFX=(()=>{
       const tri=song.scale==='drone'?[0,7,12]:[0,third,7];
       for(const iv of tri)ev.push({at:bt*B,k:'pad',n:root-12+iv,d:song.bpb*B});
       ev.push({at:bt*B,k:'bass',n:root-24,d:B*1.6});if(song.bpb===4&&song.scale!=='drone'){const n2=noteAt(bt+2);ev.push({at:(bt+2)*B,k:'bass',n:song.tonic+chordFor(song,n2&&n2.n)-24+7,d:B*1.5})}
+      if(song.drums==='march'){ev.push({at:bt*B,k:'bd'});if(bar%4===0)ev.push({at:bt*B,k:'cym'})}
       if(song.drums==='march')for(let e=0;e<song.bpb*2;e++)if(e===0||e%2===1||e===song.bpb)ev.push({at:(bt+e/2)*B,k:'snare',v:e===0?.09:.045,d:e===0?.16:.07});
-      if(song.drums==='hymn'&&bar%4===0)ev.push({at:bt*B,k:'timp',n:song.tonic-24});
+      if(song.drums==='hymn')ev.push({at:bt*B,k:'timp',n:(bar%4===0?song.tonic:root)-24});
+      if(song.drums==='hymn'&&bar%4===0&&bar>0)ev.push({at:bt*B,k:'cym'});
     }
     if(song.drums!=='none')ev.push({at:(total-song.bpb)*B,k:'roll',d:song.bpb*B*.9});
     ev.sort((a,b)=>a.at-b.at);return{ev,len:total*B}}
@@ -836,14 +844,48 @@ const SFX=(()=>{
     const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;
     const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+Math.max(att,dur*.7));g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(fl);fl.connect(g);g.connect(musGain);o.start(t);o.stop(t+dur+.05)}
   function mnoise(t,dur,f,vol){const s2=ac.createBufferSource();s2.buffer=noiseBuf;const fl=ac.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=.9;const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s2.connect(fl);fl.connect(g);g.connect(musGain);s2.start(t,Math.random());s2.stop(t+dur+.02)}
+  // ---- orchestral instruments (all synthesised)
+  function menv(g,t,att,peak,sus,dur,rel){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.linearRampToValueAtTime(sus,t+att+.08);g.gain.setValueAtTime(sus,t+Math.max(att+.08,dur));g.gain.exponentialRampToValueAtTime(.0001,t+dur+rel)}
+  function vib(o,t,f,rate,depth,delay,end){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=rate;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*depth,t+delay+.25);l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(end)}
+  // brass section: three detuned saws through a filter that "opens" as the player blows
+  function brass(t,f,dur,vol,dark){const out=ac.createGain();menv(out,t,.045,vol,vol*.78,dur,.18);
+    const fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=1.4;const base=dark?2.4:3.4;
+    fl.frequency.setValueAtTime(f*1.2,t);fl.frequency.linearRampToValueAtTime(f*base*1.8,t+.06);fl.frequency.linearRampToValueAtTime(f*base,t+.25);fl.connect(out);out.connect(musGain);
+    for(const c of[-7,0,6]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f*Math.pow(2,c/1200);o.frequency.setValueAtTime(f*Math.pow(2,c/1200)*.985,t);o.frequency.linearRampToValueAtTime(f*Math.pow(2,c/1200),t+.05);vib(o,t,f,5.1,.004,.28,t+dur+.3);o.connect(fl);o.start(t);o.stop(t+dur+.3)}}
+  // string section: five detuned saws, slow bow attack, gentle vibrato, warm filter
+  function strings(t,f,dur,vol){const out=ac.createGain();menv(out,t,.28,vol,vol*.9,dur,.45);
+    const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=Math.min(4200,f*5);fl.Q.value=.5;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;
+    fl.connect(hp);hp.connect(out);out.connect(musGain);
+    for(const c of[-12,-5,0,5,11]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f*Math.pow(2,c/1200);vib(o,t,f,4.6+Math.random()*1.4,.0035,.15,t+dur+.5);const g=ac.createGain();g.gain.value=.2;o.connect(g);g.connect(fl);o.start(t);o.stop(t+dur+.5)}}
+  // flute: soft sine/triangle with breath noise and delayed vibrato
+  function flute(t,f,dur,vol){const out=ac.createGain();menv(out,t,.07,vol,vol*.85,dur,.12);out.connect(musGain);
+    const o=ac.createOscillator();o.type='sine';o.frequency.value=f;vib(o,t,f,5.3,.007,.2,t+dur+.2);o.connect(out);o.start(t);o.stop(t+dur+.2);
+    const o2=ac.createOscillator();o2.type='triangle';o2.frequency.value=f*2;const g2=ac.createGain();g2.gain.value=.12;o2.connect(g2);g2.connect(out);o2.start(t);o2.stop(t+dur+.2);
+    const n=ac.createBufferSource();n.buffer=noiseBuf;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f*1.5;bp.Q.value=2;const ng=ac.createGain();ng.gain.setValueAtTime(vol*.5,t);ng.gain.exponentialRampToValueAtTime(vol*.08,t+.12);ng.gain.setValueAtTime(vol*.08,t+dur);ng.gain.exponentialRampToValueAtTime(.0001,t+dur+.12);n.connect(bp);bp.connect(ng);ng.connect(musGain);n.start(t,Math.random());n.stop(t+dur+.15)}
+  // double basses / cellos: bowed low saw, dark filter, sine body
+  function bassI(t,f,dur,vol){const out=ac.createGain();menv(out,t,.06,vol,vol*.75,dur*.9,.25);const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=520;fl.connect(out);out.connect(musGain);
+    const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(fl);o.start(t);o.stop(t+dur+.3);
+    const s=ac.createOscillator();s.type='sine';s.frequency.value=f;const sg=ac.createGain();sg.gain.value=.8;s.connect(sg);sg.connect(fl);s.start(t);s.stop(t+dur+.3)}
+  // timpani: tuned membrane with pitch glide, inharmonic partial and stick noise
+  function timpani(t,f,vol,dur=1.4){const out=ac.createGain();out.gain.setValueAtTime(vol,t);out.gain.exponentialRampToValueAtTime(.0001,t+dur);out.connect(musGain);
+    for(const[m,v]of[[1,1],[1.5,.35],[1.99,.18]]){const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(f*m*1.04,t);o.frequency.exponentialRampToValueAtTime(f*m,t+.08);const g=ac.createGain();g.gain.value=v;o.connect(g);g.connect(out);o.start(t);o.stop(t+dur)}
+    const n=ac.createBufferSource();n.buffer=noiseBuf;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;const ng=ac.createGain();ng.gain.setValueAtTime(vol*.6,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.09);n.connect(lp);lp.connect(ng);ng.connect(musGain);n.start(t,Math.random());n.stop(t+.12)}
+  // field snare: wires (filtered noise) + shell tone
+  function snare(t,vol){const n=ac.createBufferSource();n.buffer=noiseBuf;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=1400;const bp=ac.createBiquadFilter();bp.type='peaking';bp.frequency.value=3800;bp.gain.value=6;
+    const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);n.connect(hp);hp.connect(bp);bp.connect(g);g.connect(musGain);n.start(t,Math.random());n.stop(t+.18);
+    const o=ac.createOscillator();o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(160,t+.05);const og=ac.createGain();og.gain.setValueAtTime(vol*.9,t);og.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(og);og.connect(musGain);o.start(t);o.stop(t+.08)}
+  function bassDrum(t,vol){const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(75,t);o.frequency.exponentialRampToValueAtTime(42,t+.25);const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.6);o.connect(g);g.connect(musGain);o.start(t);o.stop(t+.62)}
+  function cymbal(t,vol){const n=ac.createBufferSource();n.buffer=noiseBuf;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=5500;const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+1.8);n.connect(hp);hp.connect(g);g.connect(musGain);n.start(t,Math.random());n.stop(t+1.85)}
   function play(e,t,song){
-    if(e.k==='lead'){if(song.lead==='flute'){mtone(t,'triangle',hz(e.n+12),e.d*.96,.07,2600,.06,true);mtone(t,'sine',hz(e.n),e.d*.96,.03,1800,.08)}
-      else{mtone(t,'sawtooth',hz(e.n),e.d*.95,.05,1500,.04);mtone(t,'sawtooth',hz(e.n)*1.004,e.d*.95,.03,1100,.05)}}
-    else if(e.k==='pad')mtone(t,'triangle',hz(e.n),e.d,.03,1200,.25);
-    else if(e.k==='bass')mtone(t,'sine',hz(e.n),e.d,.14,400);
-    else if(e.k==='snare')mnoise(t,e.d,1800,e.v);
-    else if(e.k==='timp')mtone(t,'sine',hz(e.n),.9,.2,300,.005);
-    else if(e.k==='roll'){for(let x=0;x<e.d;x+=.06)mnoise(t+x,.05,1700,.025+.05*x/e.d);mtone(t+e.d,'sine',hz(43),.7,.2,300,.005)}}
+    if(e.k==='lead'){if(song.lead==='flute')flute(t,hz(e.n+12),e.d*.95,.16);
+      else{brass(t,hz(e.n),e.d*.94,.075,song.drums==='hymn');strings(t,hz(e.n-12),e.d,.05)}}   // horns carry the tune, cellos double it an octave below
+    else if(e.k==='pad')strings(t,hz(e.n),e.d,song.lead==='flute'?.03:.035);
+    else if(e.k==='bass')bassI(t,hz(e.n),e.d,.16);
+    else if(e.k==='snare')snare(t,e.v*1.3);
+    else if(e.k==='timp')timpani(t,hz(e.n),.32);
+    else if(e.k==='bd')bassDrum(t,.3);
+    else if(e.k==='cym')cymbal(t,.07);
+    else if(e.k==='roll'){for(let x=0;x<e.d;x+=.055)timpani(t+x,hz(song.tonic-24),.05+.12*x/e.d,.3);timpani(t+e.d,hz(song.tonic-24),.36,2);cymbal(t+e.d,.09)}}
   let seq=null,cur=null,curSong=null,curStart=0,ptr=0,list=['march'],li=0,nation=null;
   function nextSong(t){const id=list[li%list.length];li++;curSong=SONGS[id];cur=arrange(curSong);curStart=t;ptr=0;api.nowPlaying=curSong.name}
   function schedule(){
@@ -851,7 +893,7 @@ const SFX=(()=>{
     while(ptr<cur.ev.length&&curStart+cur.ev[ptr].at<now+.3){const e=cur.ev[ptr++];play(e,Math.max(now,curStart+e.at),curSong)}
     if(ptr>=cur.ev.length&&now>curStart+cur.len+1.2)nextSong(now+.1)}
   function setNation(st){const n=st&&SONGS[st]&&st!=='march'?st:null;if(n===nation)return;nation=n;list=n?[n,'march']:['march'];li=0;if(ac)nextSong(ac.currentTime+.4)}
-  function setMus(){if(!ac||!musGain)return;const v=mode===2?.32*duck:0;musGain.gain.setTargetAtTime(v,ac.currentTime,.4)}
+  function setMus(){if(!ac||!musGain)return;const v=mode===2?.5*duck:0;musGain.gain.setTargetAtTime(v,ac.currentTime,.4)}
   function startMusic(){if(!ac||seq)return;seq=setInterval(()=>{if(ac.state==='running'&&mode===2)schedule()},90);setMus()}
   const api={
     get on(){return on},
