@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Iron Front: World War</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2a2418"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: terse field-HQ briefing. IDEA: a war-room world map table with stamped counters.
+   PICTURE: the hex world map itself, full screen. COLOUR: olive/tan land, slate sea; Allied blue, Axis red, Comintern amber, neutral grey; brass accents.
+   TYPE: system sans, tabular numerals; spaced capitals only for country names painted on the map.
+   LAYOUT: HUD strip on top, map behind, minimap bottom-left, drawer at the bottom. */
+:root{--bg:#1a1610;--p2:#3a3022;--ln:#7a6438;--tx:#f1e6c8;--dim:#b8a888;--brass:#d6b04a;--leather:#2b2216;--stencil:"Black Ops One","Oswald",Impact,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px/1.4 Oswald,"Arial Narrow","Segoe UI",Roboto,sans-serif;letter-spacing:.01em;-webkit-user-select:none;user-select:none;touch-action:none;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+button{font:inherit;color:var(--tx);background:linear-gradient(#4a3d2a,#30271a);border:1px solid var(--ln);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,230,170,.15);padding:0 12px;min-height:36px;cursor:pointer;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+button:hover:not(:disabled){background:linear-gradient(#5a4a32,#3a2f20)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+button.pri{background:linear-gradient(#b8952f,#8c6f1d);border-color:#e0c060;color:#1b1a10}
+button.pri:hover:not(:disabled){background:linear-gradient(#cba53a,#9a7a22)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<style>
+#hud{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:flex-start;gap:8px;padding:8px 10px 14px;background:linear-gradient(rgba(16,12,8,.78),rgba(16,12,8,0));pointer-events:none}
+#hud>*{pointer-events:auto}
+.res{display:flex;align-items:center;gap:12px;padding:5px 14px 5px 6px;border-radius:22px;background:linear-gradient(#3a2e1e,#1f180f);border:2px solid #8a6d36;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,150,.2)}
+.res canvas{width:30px;height:20px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.rv{display:flex;align-items:center;gap:4px;font-weight:600;font-size:16px;white-space:nowrap;color:#f5e9c8;text-shadow:0 1px 0 #000}
+.rv svg{width:20px;height:20px;flex:none}
+.plaque{margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:3px 16px 4px;border-radius:0 0 12px 12px;background:linear-gradient(#5a4520,#2e2312);border:2px solid #b8913e;border-top:0;box-shadow:0 4px 10px rgba(0,0,0,.6);line-height:1.05}
+.plaque b{font-family:var(--stencil);font-weight:400;font-size:19px;letter-spacing:.08em;color:#ffe08a;text-shadow:0 2px 0 #000}
+.plaque small{font-size:11px;letter-spacing:.18em;color:#d8c49a}
+#hObj{font-size:9.5px;letter-spacing:.1em;color:#ffd870;white-space:nowrap}
+.rb{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#6a5534,#2c2214);border:2px solid #b8913e;box-shadow:0 3px 8px rgba(0,0,0,.6)}
+.rb svg{width:24px;height:24px}
+#side{position:fixed;right:10px;top:64px;z-index:5;display:flex;flex-direction:column;gap:9px;align-items:center}
+#side label{display:block;font-size:10px;letter-spacing:.12em;color:#e8d9b0;text-align:center;margin-top:2px;text-shadow:0 1px 2px #000}
+#bEnd{position:fixed;right:12px;bottom:14px;z-index:5;width:78px;height:78px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  background:radial-gradient(circle at 35% 30%,#f0cf6a,#b8892a 55%,#7a5714);border:3px solid #ffe39a;color:#2a1c06;font-family:var(--stencil);font-size:12px;letter-spacing:.06em;box-shadow:0 4px 14px rgba(0,0,0,.7),inset 0 -3px 0 rgba(0,0,0,.25)}
+#bEnd svg{width:30px;height:30px}
+#bEnd:hover:not(:disabled){filter:brightness(1.08);background:radial-gradient(circle at 35% 30%,#f6da7a,#c49530 55%,#80601a)}
+body.dr #bEnd{display:none}
+#aiNote{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:6;padding:5px 14px;border-radius:14px;background:rgba(30,22,12,.9);border:1px solid #8a6d36;font-family:var(--stencil);font-size:13px;letter-spacing:.1em;color:#ffd890;display:none;white-space:nowrap}
+#aiNote.on{display:block}
+#vig{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(30,18,6,.42) 100%)}
+@media(max-width:520px){.res{gap:6px;padding-right:8px}.rv{font-size:13.5px;gap:2px}.rv svg{width:15px;height:15px}.plaque b{font-size:15px}.plaque small{font-size:9.5px}#side{top:96px}#aiNote{top:96px}#hud{flex-wrap:wrap}.plaque{order:3;margin:0}}
+</style>
+<div id="vig"></div>
+<div id="hud">
+  <div class="res">
+    <canvas id="facFlag" width="60" height="40"></canvas>
+    <span class="rv" title="Gold"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#e0b83c" stroke="#7d5f12" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="#7d5f12" font-family="Oswald,sans-serif">$</text></svg><b id="hGold">0</b></span>
+    <span class="rv" title="Industry"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#c9c4b0" stroke-width="4" stroke-dasharray="2.6 2.5"/><circle cx="10" cy="10" r="5" fill="#9f9b88"/><circle cx="10" cy="10" r="2" fill="#2b2d23"/></svg><b id="hInd">0</b></span>
+    <span class="rv" title="Technology"><svg viewBox="0 0 20 20" fill="none" stroke="#8fd8dc" stroke-width="1.4"><ellipse cx="10" cy="10" rx="8" ry="3.2"/><ellipse cx="10" cy="10" rx="8" ry="3.2" transform="rotate(60 10 10)"/><ellipse cx="10" cy="10" rx="8" ry="3.2" transform="rotate(-60 10 10)"/><circle cx="10" cy="10" r="1.8" fill="#bff0f2" stroke="none"/></svg><b id="hTech">0</b></span>
+    <span class="rv" title="Oil"><svg viewBox="0 0 20 20"><path d="M10 2.5C7 7 5 9.8 5 12.6a5 5 0 0 0 10 0C15 9.8 13 7 10 2.5z" fill="#2b2b2b" stroke="#c9b88a" stroke-width="1.3"/><ellipse cx="8.3" cy="12" rx="1.2" ry="2" fill="#777"/></svg><b id="hOil">0</b></span>
+  </div>
+  <div class="plaque"><b id="hDate">SEP 1939</b><small>TURN <span id="hTurn">1</span></small><small id="hObj"></small></div>
+  <button id="bHelp" class="rb" aria-label="Menu"><svg viewBox="0 0 24 24" fill="#f1e6c8"><rect x="4" y="6" width="16" height="2.4" rx="1"/><rect x="4" y="11" width="16" height="2.4" rx="1"/><rect x="4" y="16" width="16" height="2.4" rx="1"/></svg></button>
+</div>
+<div id="side">
+  <div><button id="bWorld" class="rb" aria-label="Nations"><svg viewBox="0 0 24 24" fill="none" stroke="#f1e6c8" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.8" ry="8.5"/><path d="M3.8 9h16.4M3.8 15h16.4"/></svg></button><label>NATIONS</label></div>
+  <div><button id="bTech" class="rb" aria-label="Research"><svg viewBox="0 0 24 24" fill="none" stroke="#8fd8dc" stroke-width="1.5"><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-60 12 12)"/><circle cx="12" cy="12" r="2" fill="#bff0f2" stroke="none"/></svg></button><label>RESEARCH</label></div>
+  <div><button id="bGen" class="rb" aria-label="Generals"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.5l-5.4 2.9 1-6.1L3.2 9l6.1-.9z" fill="#ffd85a" stroke="#7a5714" stroke-width="1"/></svg></button><label>GENERALS</label></div>
+  <div><button id="bSnd" class="rb" aria-label="Sound"></button><label>SOUND</label></div>
+  <div><button id="bSpd" class="rb" aria-label="Enemy turn speed" style="font-family:var(--stencil);font-size:12px;color:#f1e6c8">x3</button><label id="spdLbl">AI SPEED</label></div>
+</div>
+<button id="bNext" aria-label="Next unit">NEXT ▸</button><button id="bUndo" aria-label="Undo move">↶ UNDO</button>
+<button id="bEnd" aria-label="End turn"><svg viewBox="0 0 24 24" fill="#2a1c06"><path d="M5 12a7 7 0 0 1 12-4.9V4.5h2V11h-6.5V9h3.2A5 5 0 1 0 17 12h2a7 7 0 1 1-14 0z"/></svg>END TURN</button>
+<div id="aiNote"></div>
+<div id="tut"></div>
+<div id="edbar"></div>
+
+<style>
+#mini{position:fixed;left:10px;bottom:10px;z-index:4;border:2px solid #5a5d40;border-radius:4px;box-shadow:0 3px 12px rgba(0,0,0,.6);background:#3d5960;cursor:pointer;touch-action:none}
+body.dr #mini{display:none}
+</style>
+<canvas id="mini"></canvas>
+
+<style>
+#drawer{position:fixed;left:0;right:0;bottom:0;z-index:6;background:linear-gradient(#3a2e1e,#1c150d);border-top:3px solid #b8913e;box-shadow:0 -4px 16px rgba(0,0,0,.5);max-height:48vh;overflow-y:auto;transform:translateY(105%);transition:transform .22s ease;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+#drawer.open{transform:none}
+.dh{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.dh h3{font-family:var(--stencil);font-weight:400;font-size:19px;letter-spacing:.06em;color:#ffe08a}
+.dh .x{margin-left:auto;min-height:32px;padding:0 10px}
+.tag{font-size:11px;padding:2px 7px;border-radius:10px;font-weight:700;letter-spacing:.05em;color:#fff}
+.grid{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--dim);margin-bottom:8px}
+.grid b{color:var(--tx)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.card{white-space:normal;display:flex;align-items:center;gap:8px;text-align:left;padding:6px 12px 6px 6px;min-height:56px;border-radius:30px;border-color:#8a6d36}
+.card canvas{flex:none}
+.card .t{display:flex;flex-direction:column;line-height:1.2}
+.card .c{font-size:11.5px;color:var(--dim);font-weight:500}
+.note{font-size:12.5px;color:var(--dim);margin-top:6px}
+.hpb{height:6px;background:#15160f;border-radius:3px;overflow:hidden;width:120px;display:inline-block;vertical-align:middle}
+.hpb i{display:block;height:100%}
+.genrow{display:flex;gap:10px;align-items:center;margin-top:8px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:-18px;margin:10px -18px -18px;padding:12px 18px 18px;background:#211a10;border-top:1px solid #5a4828;box-shadow:0 -10px 14px rgba(20,15,8,.85)}.mgrid button{width:100%;min-width:0;white-space:normal;padding:10px 8px;font-size:15px;line-height:1.2}.mgrid .wide{grid-column:1/-1}
+#tut{position:fixed;left:10px;right:10px;top:118px;z-index:6;display:none;gap:10px;align-items:flex-start;background:rgba(30,26,16,.94);border:1.5px solid #c9a24a;border-radius:10px;padding:10px 12px;color:#f1e6c8;font-size:14px;line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.5)}#tut.on{display:flex}#tut div{flex:1}#tut button{flex:none;padding:6px 10px;font-size:12px}
+#edbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:none;flex-direction:column;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(26,23,15,.96);border-top:2px solid #b8913e}#edbar.on{display:flex}
+#edbar .er{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#edbar b{font-family:var(--stencil);color:#ffd870;letter-spacing:.08em}#edbar select{flex:1;min-width:0;padding:6px;background:#1c1e17;color:#f1e6c8;border:1px solid #6a5a34;border-radius:6px;font-size:14px}
+#edbar .tools button{padding:5px 8px;font-size:12px}#edbar .tools button.on{border-color:#ffd870;color:#ffd870}
+body.editing #side,body.editing #bEnd,body.editing #bNext,body.editing #bUndo,body.editing #mini{display:none}
+.paper{background:#efe6cf;color:#1d1a14;border-radius:4px;padding:14px 14px 12px;font-family:Georgia,'Times New Roman',serif;box-shadow:inset 0 0 30px rgba(120,90,40,.25)}
+.paper .mast{font-family:'Black Ops One',Georgia,serif;font-size:28px;text-align:center;letter-spacing:.04em;border-bottom:3px double #1d1a14;padding-bottom:4px}
+.paper .pdate{text-align:center;font-size:11px;letter-spacing:.12em;border-bottom:1px solid #1d1a14;padding:3px 0;margin-bottom:8px}
+.paper h1{font-size:22px;line-height:1.15;margin:6px 0 8px;text-align:center;font-weight:900;color:#1d1a14;font-family:Georgia,serif;letter-spacing:0}
+.paper ul{margin:0;padding-left:18px;font-size:14px;line-height:1.45;color:#1d1a14}.paper li{margin:2px 0;color:#1d1a14;opacity:1}
+.paper .loss{margin-top:8px;border-top:1px solid #1d1a14;padding-top:6px;font-size:13.5px;color:#7a1a10}
+.ulist{max-height:55vh;overflow-y:auto}.ub{width:100%;display:flex;align-items:center;gap:8px;text-align:left;margin:3px 0;padding:6px 8px}.ub .t{flex:1;display:flex;flex-direction:column}.ub .c{color:var(--dim);font-size:12.5px}
+#bNext,#bUndo{position:fixed;right:98px;z-index:5;height:40px;padding:0 12px;border-radius:20px;font-family:var(--stencil);font-size:12px;letter-spacing:.06em}#bNext{bottom:22px}#bUndo{bottom:70px;display:none}#bUndo.on{display:block}body.dr #bNext,body.dr #bUndo,body.inmenu #bNext,body.inmenu #bUndo{display:none}
+.rec{width:100%;border-collapse:collapse;font-size:13.5px}.rec th{text-align:left;color:var(--dim);font-weight:500}.rec td,.rec th{padding:3px 6px;border-bottom:1px solid rgba(184,145,62,.25)}.rec td:first-child{display:flex;gap:6px;align-items:center}.rec tr.me td{color:#ffd870}
+.tl{max-height:220px;overflow-y:auto;font-size:13px}.tl div{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid rgba(184,145,62,.15)}.tl b{flex:none;width:72px;color:#d8c49a;font-weight:500}
+.yard{margin:12px 0 6px;padding-top:8px;border-top:1px solid #5a4828;color:#ffd870;font-family:var(--stencil);letter-spacing:.06em}.yard .c{font-family:Oswald,sans-serif;letter-spacing:0;color:var(--dim);font-size:12.5px}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.gr{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 2px;min-height:52px;border-radius:8px;white-space:normal;line-height:1.15}
+.gr b{font-size:13px}.gr small{font-size:11px;color:var(--dim)}.gr .chev{color:#f0c850;font-size:12px;letter-spacing:-2px;height:14px}
+.gr.on{border-color:#ffd870;background:linear-gradient(#6a5228,#3a2c16);box-shadow:0 0 0 2px rgba(255,216,112,.3)}
+</style>
+<div id="drawer"></div>
+
+<style>
+#modal{position:fixed;inset:0;z-index:30;background:rgba(10,11,8,.72);display:none;align-items:center;justify-content:center;padding:16px}
+#modal.open{display:flex}
+.box{background:linear-gradient(#3a2e1e,#1f180f);border:3px solid #b8913e;border-radius:12px;max-width:600px;width:100%;max-height:86vh;overflow-y:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.box,#drawer{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.box>.row:last-child{position:sticky;bottom:-18px;margin:12px -18px -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#1f180f;border-top:1px solid #6a5530;z-index:1}
+.box>.row:last-child button{min-height:44px;flex:1}
+.box h2{font-family:var(--stencil);font-weight:400;font-size:24px;letter-spacing:.08em;margin-bottom:8px;color:#ffd870;text-shadow:0 2px 0 #000}
+.box h4{font-size:14px;margin:12px 0 4px;display:flex;align-items:center;gap:8px}
+.box h4 i{width:12px;height:12px;border-radius:2px;display:inline-block}
+.box p,.box li{font-size:14px;color:#d8d2b6;margin-bottom:6px}
+.box ul{padding-left:18px;margin-bottom:10px}
+.li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #5a4828}
+.li .t{flex:1}
+.li .c{font-size:12.5px;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12px;padding:3px 8px;border-radius:12px;background:#3b3e2f;border:1px solid #55583f;color:#ddd6b8}
+.chip.cap{border-color:#b89a3a}
+.chip.lost{opacity:.45;text-decoration:line-through}
+.pips{color:var(--brass);letter-spacing:2px}
+.big{font-size:40px!important;text-align:center;letter-spacing:.15em}
+#banner{position:fixed;left:0;right:0;top:42%;z-index:8;text-align:center;pointer-events:none;font-family:var(--stencil);font-weight:400;font-size:clamp(24px,6vw,44px);letter-spacing:.18em;color:#f1e7c0;text-shadow:0 3px 0 #000,0 0 24px rgba(0,0,0,.8);opacity:0;transition:opacity .3s}
+#banner.on{opacity:1}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:9;background:rgba(30,32,24,.94);border:1px solid #6a6d4e;padding:7px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}
+#toast.on{opacity:1}
+@media(max-width:700px){#toast{top:100px}}
+</style>
+<style>
+#menu{position:fixed;inset:0;z-index:20;display:none;background:radial-gradient(ellipse at 50% 30%,rgba(60,44,24,.7),rgba(16,11,6,.95));overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#menu.open{display:block}
+.pc.on2{outline:2px solid #7cc4ff;outline-offset:-2px}
+.scd{margin:6px 2px 0;color:#d8c49a;font-size:13.5px;line-height:1.4}
+body.inmenu #hud,body.inmenu #mini,body.inmenu #side,body.inmenu #bEnd,body.inmenu #aiNote{visibility:hidden}
+.mwrap{max-width:860px;margin:0 auto;padding:28px 16px 110px}
+.mt{text-align:center;margin-bottom:18px}
+.mt h1{font-family:var(--stencil);font-size:clamp(40px,10vw,72px);line-height:1;letter-spacing:.1em;color:#e8c860;text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.8);font-weight:400}
+.mt p{color:#cfc8a8;margin-top:8px;font-size:15px}
+.bloc{margin:18px 0 8px;display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.1em;font-size:13px;color:#e8e0c0}
+.bloc i{width:12px;height:12px;border-radius:2px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.pc{white-space:normal;background:linear-gradient(#3a2e1e,#241b10)!important;border-color:#7a6438!important;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;min-height:62px;background:rgba(53,56,43,.92);border:2px solid #565a3f;border-radius:8px}
+.pc canvas{flex:none;width:42px;height:28px;border-radius:2px}
+.pc .t{display:flex;flex-direction:column;line-height:1.25}
+.pc .t small{color:var(--dim);font-weight:500;font-size:12px}
+.pc.on{border-color:#ffd870!important;background:linear-gradient(#6a5228,#3a2c16)!important;box-shadow:0 0 0 2px rgba(224,192,96,.35)}
+.mfoot{position:fixed;left:0;right:0;bottom:0;z-index:21;display:none;gap:10px;align-items:center;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(20,21,15,.85),#14150f);border-top:1px solid #4a4d36}
+#menu.open+.mfoot{display:flex}
+.mfoot span{color:#cfc8a8;font-size:14px;flex:1;max-width:420px}
+.mfoot button{min-height:46px;padding:0 22px;font-size:15px}
+</style>
+<div id="menu"><div class="mwrap">
+  <div class="mt"><h1>IRON FRONT</h1><p>World War · 1939 — choose the nation you will command. Every other nation is played by the AI.</p></div>
+  <div id="mlist"></div>
+</div></div>
+<div class="mfoot"><span id="msel">Pick a nation to lead.</span><button class="pri" id="mstart" disabled>Begin campaign</button></div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="banner"></div>
+<div id="toast"></div>
+
+<script>
+{
+'use strict';
+const MAPDATA=/*MAPDATA*/;
+// ================= CONSTANTS =================
+const SQ3=Math.sqrt(3), HS=30, PAD=40, COLS=MAPDATA.cols, ROWS=MAPDATA.rows;
+const SYM='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+-./:;<=>?@[]^_{|}';
+const CH={'.':'plains',f:'forest',m:'mountain','~':'sea',d:'desert',t:'tundra'};
+const TERR={
+  plains:{name:'Plains',def:0,col:'#b2a981'},
+  forest:{name:'Forest',def:.25,col:'#7b8556'},
+  mountain:{name:'Mountains',def:.5,col:'#958a6f'},
+  desert:{name:'Desert',def:0,col:'#cdb88a'},
+  tundra:{name:'Tundra',def:.1,col:'#c3c6b8'},
+  city:{name:'City',def:.3,col:'#bdb18b'},
+  sea:{name:'Sea',def:0,col:'#55707a'}};
+const BLOCS={A:{name:'Allies',col:'#3f73b6'},X:{name:'Axis',col:'#b5463b'},S:{name:'Comintern',col:'#c08a2a'},N:{name:'Neutral',col:'#86826b'}};
+// playable powers: each is its own player (treasury, recruits, AI); colonies and dominated lands belong to a power
+const POWER_DEFS={
+  GBR:{bloc:'A',col:'#c0675a',terr:['GBR','IND','EGY','BEA','NGA','RHO','MEA','MAL'],gen:['Gen. Hartley','Gen. Bellamy','Gen. Ross']},
+  FRA:{bloc:'A',col:'#5d86c9',terr:['FRA','FNA','FWA','FEA','ICH','MAD'],gen:['Gén. Moreau','Gén. Lacroix','Gén. Dubois']},
+  USA:{bloc:'A',col:'#4fa8a2',terr:['USA','PHI'],gen:['Gen. Carter','Gen. Hayes','Gen. Brooks']},
+  CHN:{bloc:'A',col:'#d99a55',terr:['CHN'],gen:['Gen. Li Wei','Gen. Zhang Ming','Gen. Wang Jun']},
+  POL:{bloc:'A',col:'#b9b2d8',terr:['POL'],gen:['Gen. Nowak','Gen. Kowal','Gen. Wójcik']},
+  CAN:{bloc:'A',col:'#d28a76',terr:['CAN'],gen:['Gen. Murray','Gen. Leclair','Gen. Grant']},
+  AUS:{bloc:'A',col:'#8a78c4',terr:['AUS','NZL'],gen:['Gen. Blake','Gen. Archer','Gen. Kelly']},
+  SAF:{bloc:'A',col:'#a6b46a',terr:['SAF'],gen:['Gen. Botha','Gen. van Wyk','Gen. Steyn']},
+  GER:{bloc:'X',col:'#7a8692',terr:['GER'],gen:['Gen. von Kessel','Gen. Albrecht','Gen. Brandt']},
+  ITA:{bloc:'X',col:'#76a062',terr:['ITA','LBY','IEA'],gen:['Gen. Ferraro','Gen. Conti','Gen. Romano']},
+  JPN:{bloc:'X',col:'#d8c060',terr:['JPN','KOR','MAN'],gen:['Gen. Tanaka','Gen. Mori','Gen. Ishida']},
+  SOV:{bloc:'S',col:'#c97a86',terr:['SOV'],gen:['Gen. Volkov','Gen. Zaitsev','Gen. Orlov']},
+  MON:{bloc:'S',col:'#dca0a8',terr:['MON'],gen:['Gen. Batbayar','Gen. Ganbold','Gen. Sukh']},
+};
+const ACTIVE=Object.keys(POWER_DEFS);
+const STYLE_OF=c=>({GER:'GER',SOV:'SOV',MON:'SOV',USA:'USA',PHI:'USA',GBR:'GBR',CAN:'GBR',AUS:'GBR',SAF:'GBR',FRA:'FRA',JPN:'JPN',ITA:'ITA',CHN:'CHN',POL:'POL'}[c]||'GEN');
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+const lighten=(h,k)=>{const n=parseInt(h.slice(1),16);const f=v=>Math.round(v+(255-v)*k);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
+const INCOME=[null,{g:8,i:5,t:2},{g:18,i:11,t:4},{g:32,i:20,t:7}];
+// mul/gold: AI income multiplier and head start; pmul/pgold: the human player's income multiplier and extra starting gold
+const DIFF={easy:{name:'Easy',mul:.85,gold:0,pmul:2,pgold:1200},normal:{name:'Normal',mul:1.2,gold:150,pmul:1.5,pgold:600},hard:{name:'Hard',mul:1.6,gold:500,pmul:1.1,pgold:150}};
+let diffPref='normal';try{diffPref=localStorage.getItem('ifw-diff')||'normal';if(!DIFF[diffPref])diffPref='normal'}catch(e){}
+const UT={
+  inf:{name:'Infantry',hp:60,atk:20,def:10,mov:4,rng:1,cost:{g:60,i:20},grp:'inf',note:'Moves well in forests, tundra & mountains. +60% vs cities.'},
+  lt:{name:'Light Tank',hp:75,atk:26,def:12,mov:7,rng:1,cost:{g:100,i:60},grp:'arm',note:'Fast. +50% vs Infantry, weak vs Heavy Tanks & Artillery.'},
+  ht:{name:'Heavy Tank',hp:120,atk:38,def:22,mov:5,rng:1,cost:{g:180,i:120},grp:'arm',note:'Blitzkrieg: destroying a unit grants one extra attack per turn. Cannot cross mountains.'},
+  art:{name:'Artillery',hp:50,atk:34,def:6,mov:3,rng:2,cost:{g:120,i:80},grp:'art',note:'Range 2, no counter-attack when firing from range. Can move and fire in the same turn.'},
+  bb:{name:'Battleship',hp:140,atk:40,def:20,mov:9,rng:2,cost:{g:220,i:160},grp:'art',naval:true,note:'The heavy hitter. Bombards anything within 2 hexes.'},
+  dd:{name:'Destroyer',hp:80,atk:22,def:12,mov:11,rng:1,cost:{g:90,i:60},grp:'art',naval:true,note:'Fast, cheap escort. +80% against submarines, and the only ship that can fire back at one.'},
+  ss:{name:'Submarine',hp:60,atk:34,def:8,mov:8,rng:1,cost:{g:110,i:70},grp:'art',naval:true,note:'Silent running: only destroyers can return fire. +50% against capital ships. Attacks ships only.'},
+  ca:{name:'Cruiser',hp:110,atk:30,def:16,mov:10,rng:2,cost:{g:160,i:110},grp:'art',naval:true,note:'Balanced warship. Bombards within 2 hexes; +20% against destroyers.'},
+  cv:{name:'Aircraft Carrier',hp:120,atk:32,def:10,mov:9,rng:3,cost:{g:260,i:180},grp:'art',naval:true,note:'Air strikes up to 3 hexes away that cannot be countered. Fragile when caught up close.'}};
+UT.para={name:'Paratroopers',hp:70,atk:24,def:12,mov:4,rng:1,cost:{g:140,i:60},grp:'inf',note:'Elite airborne infantry, delivered from an airfield. +60% vs cities.'};
+UT.at={name:'Anti-Tank Gun',hp:55,atk:24,def:12,mov:3,rng:1,cost:{g:80,i:40},grp:'art',note:'Cheap tank killer: +80% against tanks, weak against infantry.'};
+UT.rkt={name:'Rocket Artillery',hp:45,atk:30,def:5,mov:4,rng:3,cost:{g:150,i:100},grp:'art',req:'rkt',note:'Range 3 rocket barrage with no counter-attack. Can move and fire in the same turn.'};
+UT.tht={name:'Super-Heavy Tank',hp:170,atk:46,def:30,mov:4,rng:1,cost:{g:300,i:200},grp:'arm',req:'hvy',note:'Late-war monster. Blitzkrieg like a heavy tank; cannot cross mountains.'};
+UT.ftr={name:'Fighter Wing',hp:60,atk:26,def:14,mov:8,rng:1,cost:{g:130,i:90},grp:'air',air:true,note:'Flies over any terrain or sea. Intercepts enemy air missions within 3 hexes (−50% damage). Cannot capture cities.'};
+const UTNAME={ftr:{GER:'Bf 109 Wing',GBR:'Spitfire Wing',USA:'P-51 Mustang Wing',JPN:'Zero Wing',SOV:'Yak-3 Wing',ITA:'Macchi C.202 Wing',FRA:'D.520 Wing'},tht:{GER:'Tiger II',SOV:'IS-2',USA:'M26 Pershing',GBR:'Centurion',JPN:'Type 4 Chi-To',ITA:'P26/40',FRA:'ARL 44'},rkt:{SOV:'Katyusha',GER:'Nebelwerfer',USA:'T34 Calliope',GBR:'Land Mattress'}};
+const utName=(t,f)=>(UTNAME[t]&&UTNAME[t][STYLE_OF(f)])||UT[t].name;
+const NAVAL_ORDER=['dd','ss','ca','bb','cv'];
+const AIR={
+  strike:{name:'Air Strike',sp:'ftr',cost:{g:70,i:40},rng:7,note:'Fighter-bombers hit one enemy unit or ship. No counter-attack.'},
+  bomb:{name:'Bombing Raid',sp:'bmb',cost:{g:110,i:60},rng:9,note:'Heavy bombers smash a city\'s defences and its garrison.'},
+  para:{name:'Paratroopers',sp:'chute',cost:{g:140,i:60},rng:6,note:'Drop airborne infantry onto empty land — or straight into a city whose defences are down.'}};
+AIR.recon={name:'Recon Flight',sp:'ftr',cost:{g:30,i:10},rng:12,note:'Scouts through the fog: reveals everything within 4 hexes for this turn. Does not use up the sortie.'};
+AIR.nuke={name:'Atomic Bomb',sp:'bmb',cost:{g:500,i:400},rng:10,req:'atom',note:'Flattens a city\'s defences and devastates every unit within 1 hex — yours included.'};
+const OIL_CITIES=['Baku','Bucharest','Baghdad','Tehran','Dallas','Los Angeles','Caracas','Balikpapan','Palembang','Rangoon','Riyadh','Mexico City','Edmonton'];
+const oilUse=u=>({lt:1,ht:2,tht:2,dd:1,ss:1,ca:1,bb:2,cv:2,rkt:1,ftr:1})[u.type]||0;
+function oilIncome(f){return 18+12*G.cities.filter(k=>k.owner===f&&k.oil).length}
+function oilUpkeep(f){let n=0;for(const u of G.units)if(u.f===f)n+=oilUse(u);return n}
+const AIR_ORDER=['strike','bomb','para','recon','nuke'],AIRFIELD_COST={g:150,i:100};
+const BUILD={fac:{name:'Factory',cost:{g:200,i:60},desc:'Doubles this city\'s industry and adds 25% gold'},bar:{name:'Barracks',cost:{g:150,i:80},desc:'Land units recruited here cost 25% less gold'},
+  fort:{name:'Fortress',cost:{g:160,i:120},desc:'+60% city HP and the city returns fire 50% harder'},aa:{name:'Flak Battery',cost:{g:120,i:80},desc:'Cuts enemy air attacks within 4 hexes by 45%'}};
+const cityMax=k=>Math.round((50+30*k.tier)*(k.b&&k.b.fort?1.6:1));
+function build(k,b){const F=G.fac[k.owner],c=BUILD[b].cost;F.gold-=c.g;F.ind-=c.i;k.b=k.b||{};k.b[b]=1;if(b==='fort'){const m=cityMax(k);k.hp+=m-k.max;k.max=m}
+  if(k.owner===PLAYER){floatText(k.c,k.r,BUILD[b].name.toUpperCase()+' BUILT','#f1e2a0');SFX.build();updateHUD();autosave()}}
+const TYPE_ORDER=['inf','at','lt','ht','tht','art','rkt'];
+// investment levels: spend extra gold when recruiting for a tougher, harder-hitting unit (industry cost is unchanged)
+const GRADES=[{name:'Regular',chev:0,mul:1,hp:1,atk:1,def:1},{name:'Veteran',chev:1,mul:1.5,hp:1.2,atk:1.15,def:1.15},
+  {name:'Elite',chev:2,mul:2.2,hp:1.4,atk:1.3,def:1.3},{name:'Legendary',chev:3,mul:3,hp:1.65,atk:1.45,def:1.45}];
+const costOf=(type,lv,k)=>{const c=UT[type].cost;return{g:Math.round(c.g*GRADES[lv||0].mul*(k&&k.b&&k.b.bar&&!UT[type].naval?.75:1)),i:c.i}};
+const TMULT={lt:{inf:1.5,ht:.6},ht:{lt:1.3},art:{lt:1.3,ht:1.1},ftr:{ftr:1.3,ss:.5},inf:{ht:.7,tht:.6},para:{ht:.7,tht:.6},at:{lt:1.8,ht:1.8,tht:1.8,inf:.6,para:.6},rkt:{inf:1.3,at:1.3,para:1.3},tht:{lt:1.3,ht:1.2,at:.8},bb:{bb:1.2,ca:1.1},dd:{ss:1.8,cv:1.2},ss:{bb:1.5,ca:1.5,cv:1.6,dd:.6},ca:{dd:1.2},cv:{bb:1.2,ca:1.2,ss:.5}};
+const CITYMULT={ftr:.4,at:.5,rkt:1.3,tht:1,para:1.6,inf:1.6,lt:.8,ht:1,art:1.2,bb:1.2,dd:.7,ss:0,ca:1.1,cv:1.1};
+const MORALE_MOD={High:1.15,Normal:1,Low:.75,Chaos:.5};
+const GENERALS={
+  GER:[['Heinz Guderian',5,'arm','Blitzkrieg'],['Erwin Rommel',5,'arm','Desert Fox'],['Erich von Manstein',5,'inf','Operational Genius'],['Walter Model',4,'inf',"Führer's Fireman"],['Erich Raeder',4,'nav','Grand Admiral']],
+  SOV:[['Georgy Zhukov',5,'inf','Marshal of Victory'],['Konstantin Rokossovsky',5,'arm','Deep Battle'],['Ivan Konev',4,'art','Storm of Steel'],['Vasily Chuikov',4,'inf','Not One Step Back'],['Nikolay Kuznetsov',4,'nav','Red Banner Fleet']],
+  USA:[['George S. Patton',4,'arm','Old Blood and Guts'],['Douglas MacArthur',5,'inf','I Shall Return'],['Omar Bradley',4,'inf',"The GI's General"],['Joseph Stilwell',3,'art','Vinegar Joe'],['Chester Nimitz',5,'nav','Pacific Fleet']],
+  GBR:[['Bernard Montgomery',5,'inf','Monty of Alamein'],['William Slim',4,'inf','The Forgotten Army'],['Harold Alexander',4,'art','Unflappable'],['Percy Hobart',3,'arm',"Hobart's Funnies"],['Andrew Cunningham',5,'nav','Mediterranean Fleet']],
+  FRA:[['Charles de Gaulle',3,'arm','Armoured Doctrine'],['Philippe Leclerc',3,'arm','Oath of Kufra'],['Jean de Lattre',4,'inf','Ne pas subir'],['Maxime Weygand',5,'art','Weygand Line'],['Jean de Laborde',4,'nav','Forces de Haute Mer']],
+  JPN:[['Tomoyuki Yamashita',4,'inf','Tiger of Malaya'],['Tadamichi Kuribayashi',4,'inf','Iwo Jima Fortress'],['Masaharu Homma',3,'art','Luzon Offensive'],['Yoshijirō Umezu',4,'arm','Kwantung Army'],['Isoroku Yamamoto',5,'nav','Combined Fleet']],
+  ITA:[['Giovanni Messe',4,'inf','The Last Marshal'],['Ettore Bastico',4,'arm','Ariete Division'],['Italo Gariboldi',4,'art','Desert Guns'],['Inigo Campioni',4,'nav','Regia Marina']],
+  CHN:[['Xue Yue',4,'inf','Defender of Changsha'],['Bai Chongxi',4,'art','Little Zhuge'],['Li Zongren',4,'inf','Victory at Taierzhuang'],['Sun Li-jen',3,'arm','Rommel of the East']],
+  POL:[['Władysław Anders',4,'inf','Monte Cassino'],['Stanisław Maczek',3,'arm','Black Brigade'],['Tadeusz Kutrzeba',4,'art','Bzura Counterstroke']],
+  CAN:[['Andrew McNaughton',4,'art','Gunner General'],['Harry Crerar',4,'inf','First Canadian Army'],['Guy Simonds',3,'arm','Kangaroo Carriers']],
+  AUS:[['Thomas Blamey',5,'inf','Field Marshal'],['Leslie Morshead',4,'inf','Rats of Tobruk'],['John Collins',3,'nav','Australian Squadron']],
+  SAF:[['Dan Pienaar',3,'inf','Desert Veteran'],['George Brink',3,'arm','1st South African Division']],
+  MON:[['Jamyangiin Lkhagvasuren',3,'arm','Khalkhin Gol']],
+};
+const BRANCH={arm:'Armour',inf:'Infantry',art:'Artillery',nav:'Navy'};
+// a commander's rank sets the size of their bonus; their branch sets what kind of bonus it is
+function makeGeneral(p,i,[name,rank,br,skill]){
+  const g={id:p+i,name,rank,br,skill,unit:null,hp:1+.05*rank,atk:1+.04*rank,cost:0,title:br==='nav'?'Adm.':'Gen.'};
+  if(br==='arm'){g.crit=.1+.03*rank;g.mov=rank>=5?1:0;g.desc=`+${Math.round(g.crit*100)}% critical hits${g.mov?', +1 movement':''}`}
+  else if(br==='art'){g.ranged=.1+.04*rank;g.desc=`+${Math.round(g.ranged*100)}% damage when firing from range`}
+  else if(br==='inf'){g.iron=true;g.def=1.1+.03*rank;g.desc=`Morale never drops below Normal; +${Math.round((g.def-1)*100)}% defence`}
+  else{g.naval=.15+.03*rank;g.mov=2;g.desc=`+${Math.round(g.naval*100)}% naval damage, +2 movement (warships only)`}
+  return g;
+}
+const fitsGeneral=(g,u)=>g.br==='nav'?!!UT[u.type].naval:!UT[u.type].naval;
+const TECHS=[
+  {k:'inf',name:'Infantry Doctrine',desc:'+10% Infantry damage per level',max:3},
+  {k:'arm',name:'Armored Warfare',desc:'+10% Light & Heavy Tank damage per level',max:3},
+  {k:'art',name:'Ballistics',desc:'+10% Artillery & warship damage per level',max:3},
+  {k:'mob',name:'Motorization',desc:'+1 Movement for all units',max:1},
+  {k:'air',name:'Air Power',desc:'+1 air range and +10% air damage per level',max:3},
+  {k:'rkt',name:'Rocketry',desc:'Unlocks Rocket Artillery (range 3)',max:1},
+  {k:'hvy',name:'Advanced Armour',desc:'Unlocks Super-Heavy Tanks — Tiger II, IS-2, Pershing…',max:1},
+  {k:'atom',name:'Manhattan Project',desc:'Unlocks the atomic bomb at your airfields',max:1}];
+const techCost=(k,lv)=>({mob:120,rkt:110,hvy:160,atom:420})[k]||40+30*lv;
+const COUNTRY={};for(const k of MAPDATA.codes)COUNTRY[k]={code:k,name:MAPDATA.countries[k][0],fac:MAPDATA.countries[k][1]};
+// every territory belongs to a power: a playable power above, or itself as a passive neutral
+const TERR2POW={};const POWERS={};
+for(const p in POWER_DEFS){POWERS[p]={...POWER_DEFS[p],code:p,name:COUNTRY[p]?COUNTRY[p].name:p};for(const t of POWER_DEFS[p].terr)TERR2POW[t]=p}
+for(const k in COUNTRY)if(!TERR2POW[k]){TERR2POW[k]=k;POWERS[k]={code:k,name:COUNTRY[k].name,bloc:'N',col:'#8a866e',terr:[k],gen:[]}}
+for(const p in POWERS){const P=POWERS[p];P.tint=P.bloc==='N'?null:hexA(P.col,.5);P.line=lighten(P.col,.35)}
+const blocOf=p=>(G&&G.bloc&&G.bloc[p])||(POWERS[p]?POWERS[p].bloc:'N');
+function isEnemy(a,b){if(a===b)return false;if(G&&G.dormant&&(G.dormant[a]||G.dormant[b]))return false;const x=blocOf(a),y=blocOf(b);return x==='N'||y==='N'||x!==y}
+const allied=(a,b)=>!isEnemy(a,b);
+let PLAYER='GBR';
+const EUROPE_AXIS={POL:'GER',DEN:'GER',NOR:'GER',LOW:'GER',FRA:'GER',YUG:'GER',GRE:'ITA',ROM:'GER',HUN:'GER',BUL:'GER',FIN:'GER'};
+const SCEN={
+  grand:{name:'World War',when:'Sep 1939',turn:1,desc:'The whole war from the invasion of Poland. The USSR and the USA stay out until 1941 unless someone drags them in. Knock every enemy nation out to win.'},
+  france:{name:'Fall of France',when:'May 1940',turn:9,att:'X',obj:['Paris'],limit:12,rec:'GER',own:{POL:'GER',DEN:'GER',NOR:'GER'},
+    extra:[['GER','Cologne',['ht','ht','lt','lt','lt','inf','inf','art','art']],['FRA','Paris',['inf','inf','at','art','lt']],['GBR','London',['inf','inf','lt']],['FRA','Brussels',['inf','inf']]],
+    desc:'The Wehrmacht masses on the Western Front. Axis: take Paris within 12 turns. Allies: hold it.'},
+  barbarossa:{name:'Operation Barbarossa',when:'Jun 1941',turn:22,att:'X',obj:['Moscow','Leningrad'],limit:16,rec:'SOV',own:{...EUROPE_AXIS,BAL:'SOV'},
+    extra:[['GER','Warsaw',['ht','ht','ht','lt','lt','inf','inf','inf','art','art']],['GER','Königsberg',['ht','lt','inf','inf','art']],['GER','Bucharest',['lt','inf','inf','art']],['GER','Helsinki',['inf','inf']],
+      ['SOV','Minsk',['inf','inf','inf','lt','at']],['SOV','Kiev',['inf','inf','inf','lt','art']],['SOV','Leningrad',['inf','inf','art']],['SOV','Moscow',['inf','inf','ht','art']]],
+    desc:'Three million men cross the Soviet border. Axis: take Moscow and Leningrad within 16 turns. Soviets: hold either one.'},
+  pacific:{name:'War in the Pacific',when:'Dec 1941',turn:28,att:'X',obj:['Manila','Singapore','Honolulu'],limit:16,rec:'JPN',own:{...EUROPE_AXIS,BAL:'GER',ICH:'JPN',SIA:'JPN'},
+    extra:[['JPN','Saigon',['inf','inf','lt','art']],['JPN','Taipei',['inf','inf','lt']],['JPN','Tokyo',['cv','cv','bb','ca','dd']],['USA','Honolulu',['bb','bb','ca','inf']],['USA','Manila',['inf','inf','at']],['GBR','Singapore',['inf','inf','art','ca']]],
+    desc:'The Japanese Empire strikes south and east. Axis: take Manila, Singapore and Honolulu within 16 turns. Allies: stop them.'},
+  dday:{name:'D-Day',when:'Jun 1944',turn:58,att:'A',obj:['Paris','Berlin'],limit:18,rec:'USA',own:{...EUROPE_AXIS,BAL:'SOV',LBY:'GBR',IEA:'GBR',ICH:'JPN',SIA:'JPN',MAL:'JPN',PHI:'JPN',DEI:'JPN'},
+    extra:[['GBR','London',['ht','ht','tht','inf','inf','inf','art','rkt']],['USA','Glasgow',['tht','ht','ht','inf','inf','inf','art','art']],['USA','London',['dd','dd','bb','ca']],
+      ['SOV','Kiev',['tht','ht','ht','inf','inf','rkt','art']],['SOV','Minsk',['ht','ht','inf','inf','rkt']],['GER','Paris',['inf','inf','at','ht']],['GER','Cologne',['tht','ht','inf','art']],['GER','Berlin',['tht','inf','inf','at','rkt']],['GER','Warsaw',['ht','inf','inf','at']]],
+    desc:'The Allies storm Fortress Europe from west and east. Allies: take Paris and Berlin within 18 turns. Axis: hold out.'}};
+let fogPref=true;try{fogPref=localStorage.getItem('ifw-fog')!=='0'}catch(e){}
+// opening navies: [city, faction]
+const START_FLEETS={London:['bb','dd'],Glasgow:['ca'],Bombay:['ca'],Singapore:['dd'],Sydney:['ca'],'New York':['bb','dd'],'San Francisco':['cv','ca'],Honolulu:['bb'],Manila:['dd'],
+  Marseille:['ca'],Algiers:['dd'],Tokyo:['bb','cv'],Osaka:['ca','dd'],Fukuoka:['ss'],Hamburg:['ss','dd'],Naples:['bb','ca'],Leningrad:['dd'],Vladivostok:['ss'],Sevastopol:['ss'],Halifax:['dd']};
+
+// ================= HEX MATH =================
+const key=(c,r)=>c*1000+r;
+const inb=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS;
+const wrapC=c=>((c%COLS)+COLS)%COLS;
+const DIRS=[[[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[0,1]],[[1,1],[1,0],[0,-1],[-1,0],[-1,1],[0,1]]];
+const DIR_ANG=[30,-30,-90,-150,150,90].map(a=>a*Math.PI/180);
+function nbrs(c,r){const o=[];for(const[dc,dr]of DIRS[c&1]){const nc=wrapC(c+dc),nr=r+dr;if(nr>=0&&nr<ROWS)o.push({c:nc,r:nr})}return o}
+function cube(c,r){const q=c,a=r-(c-(c&1))/2;return[q,a,-q-a]}
+function hdist(a,b){const A=cube(a.c,a.r);let m=1e9;for(const s of[0,COLS,-COLS]){const B=cube(b.c+s,b.r),d=Math.max(Math.abs(A[0]-B[0]),Math.abs(A[1]-B[1]),Math.abs(A[2]-B[2]));if(d<m)m=d}return m}
+function h2p(c,r){return{x:HS*1.5*c+HS+PAD,y:HS*SQ3*(r+.5*(c&1))+HS*SQ3/2+PAD}}
+function p2h(x,y){
+  x-=HS+PAD;y-=HS*SQ3/2+PAD;
+  const q=(2/3*x)/HS,a=(-1/3*x+SQ3/3*y)/HS,s=-q-a;
+  let rq=Math.round(q),ra=Math.round(a),rs=Math.round(s);
+  const dq=Math.abs(rq-q),da=Math.abs(ra-a),ds=Math.abs(rs-s);
+  if(dq>da&&dq>ds)rq=-ra-rs;else if(da>ds)ra=-rq-rs;
+  return{c:rq,r:ra+(rq-(rq&1))/2};
+}
+const MAPW=HS*1.5*(COLS-1)+2*HS+2*PAD, MAPH=HS*SQ3*(ROWS+.5)+2*PAD, PERIOD=COLS*1.5*HS;
+const wrapX=x=>{const m=((x-PAD)%PERIOD+PERIOD)%PERIOD;return m+PAD};
+const rnd=(c,r,i)=>{const v=Math.sin(c*127.1+r*311.7+i*74.7)*43758.5453;return v-Math.floor(v)};
+
+// ================= STATIC MAP =================
+const tiles=[];
+// British colonies are part of the United Kingdom; their old names stay on the map as regions
+const MERGE={IND:'GBR',EGY:'GBR',BEA:'GBR',NGA:'GBR',RHO:'GBR',MEA:'GBR',MAL:'GBR'};
+for(let r=0;r<ROWS;r++){tiles.push([]);for(let c=0;c<COLS;c++){const ch=MAPDATA.ctry[r][c],rg=ch===' '?null:MAPDATA.codes[SYM.indexOf(ch)];tiles[r].push({t:CH[MAPDATA.terr[r][c]],rg,k:rg&&MERGE[rg]||rg})}}
+// connected landmasses: a capital's surrender only reaches cities on the same landmass
+const LANDID=[];{let id=0;for(let r=0;r<ROWS;r++)LANDID.push(new Int32Array(COLS).fill(-1));
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(tiles[r][c].t==='sea'||LANDID[r][c]>=0)continue;const st=[[c,r]];LANDID[r][c]=id;
+    while(st.length){const[x,y]=st.pop();for(const[dc,dr]of DIRS[x&1]){const nc=((x+dc)%COLS+COLS)%COLS,nr=y+dr;if(nr<0||nr>=ROWS||LANDID[nr][nc]>=0||tiles[nr][nc].t==='sea')continue;LANDID[nr][nc]=id;st.push([nc,nr])}}id++}}
+for(const cd of MAPDATA.cities)tiles[cd[2]][cd[1]].t='city';
+function edge(p,i){const a1=DIR_ANG[i]-Math.PI/6,a2=DIR_ANG[i]+Math.PI/6;return[p.x+HS*Math.cos(a1),p.y+HS*Math.sin(a1),p.x+HS*Math.cos(a2),p.y+HS*Math.sin(a2)]}
+// exact geography (Natural Earth 1:50m, Mercator) as Path2D
+function decodePath(list,close){const P=new Path2D();for(const d of list){let x=0,y=0;for(let i=0;i<d.length;i+=2){x+=d[i];y+=d[i+1];i?P.lineTo(x/2,y/2):P.moveTo(x/2,y/2)}if(close)P.closePath()}return P}
+const VEC=MAPDATA.vec;
+const COASTP=decodePath(VEC.coast,false),LANDP=decodePath(VEC.land,true),LAKEP=decodePath(VEC.lakes,true),BORDERP=decodePath(VEC.borders,false),HEXBP=decodePath(VEC.hexb,false);
+// country label anchors: centroid of largest connected component
+const LABELS=[];
+{
+  const seen=new Set();const comps={};
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const t=tiles[r][c];if(!t.rg||seen.has(key(c,r)))continue;
+    const comp=[];const st=[{c,r,u:c}];seen.add(key(c,r));
+    while(st.length){const h=st.pop();comp.push(h);
+      for(const[dc,dr]of DIRS[h.c&1]){const nr=h.r+dr,u=h.u+dc,nc=wrapC(u);if(nr<0||nr>=ROWS)continue;const tt=tiles[nr][nc];
+        if(tt.rg===t.rg&&!seen.has(key(nc,nr))){seen.add(key(nc,nr));st.push({c:nc,r:nr,u})}}}
+    (comps[t.rg]=comps[t.rg]||[]).push(comp);
+  }
+  for(const k in comps){
+    const big=comps[k].sort((a,b)=>b.length-a.length)[0];if(big.length<5)continue;
+    let x=0,y=0;for(const h of big){const p=h2p(h.u,h.r);x+=p.x;y+=p.y}x/=big.length;y/=big.length;
+    let best=big[0],bd=1e9;for(const h of big){const p=h2p(h.u,h.r),d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;best=h}}
+    const p=h2p(best.u,best.r);
+    LABELS.push({k,x:wrapX(p.x),y:p.y+HS*.55,size:Math.min(170,10+Math.sqrt(big.length)*2.6),n:big.length});
+  }
+}
+
+// ================= STATE =================
+let G, nearestSame;
+const S={undo:null,unit:null,city:null,reach:null,targets:[],mode:null,rtype:null,spawns:[],airT:[]};
+let hover=null,floats=[],parts=[],tintDirty=true,mapVer=0,baseBuilt=false;
+const occ=new Map(), cityGrid=new Map();
+
+function tileT(c,r){return tiles[r][c].t}
+function unitAt(c,r){return occ.get(key(c,r))}
+function cityAt(c,r){return cityGrid.get(key(c,r))}
+function genOf(u){return u.gen?G.gens[u.f].find(g=>g.id===u.gen):null}
+function movOf0(u){const g=genOf(u);return UT[u.type].mov+G.fac[u.f].tl.mob+((g&&g.mov)||0)}
+function maxHp(u){const g=genOf(u);return Math.round(UT[u.type].hp*(g?g.hp:1)*GRADES[u.lv||0].hp)}
+function embarked(u){return !UT[u.type].naval&&!UT[u.type].air&&tileT(u.c,u.r)==='sea'}
+function fcol(f){return POWERS[f]?POWERS[f].col:'#8a866e'}
+function controller(c,r){const n=nearestSame[r][c];return n?n.owner:(tiles[r][c].k?TERR2POW[tiles[r][c].k]:null)}
+
+function addUnit(type,f,c,r,k){
+  const p=h2p(c,r);
+  const u={id:G.nid++,type,f,c,r,k:k||tiles[r][c].k,hp:UT[type].hp,moved:false,attacked:false,blitz:false,gen:null,px:p.x,py:p.y};
+  G.units.push(u);occ.set(key(c,r),u);G.visDirty=true;return u;
+}
+function relocate(u,c,r){occ.delete(key(u.c,u.r));u.c=c;u.r=r;occ.set(key(c,r),u);G.visDirty=true}
+function st(f){G.stats=G.stats||{};return G.stats[f]||(G.stats[f]={k:0,l:0,c:0,r:0})}
+function logEv(txt,col){G.log=G.log||[];G.log.push([G.turn,txt,col||'']);if(G.news)G.news.push([txt,col||''])}
+const XP_AT=[2,5,9];
+function gainXp(u,n){if(!u||!G.units.includes(u))return;u.xp=(u.xp||0)+n;
+  if((u.lv||0)<3&&u.xp>=XP_AT[u.lv||0]){const old=maxHp(u);u.lv=(u.lv||0)+1;u.hp+=maxHp(u)-old;floatText(u.c,u.r,'PROMOTED: '+GRADES[u.lv].name.toUpperCase(),'#ffd85a',1.15);if(u.f===PLAYER)SFX.promote()}
+  const g=genOf(u);if(g&&n>0){g.xp=(g.xp||0)+n;if(g.rank<5&&g.xp>=3*g.rank){rankUp(u.f,g,u)}}}
+function rankUp(f,g,u){const old=u?maxHp(u):0,i=+g.id.slice(3),n=makeGeneral(f,i,[g.name,g.rank+1,g.br,g.skill]);
+  for(const k of['rank','hp','atk','crit','mov','ranged','iron','def','naval','desc'])g[k]=n[k];g.xp=0;
+  if(u){u.hp+=maxHp(u)-old;setTimeout(()=>floatText(u.c,u.r,g.title.toUpperCase()+' '+g.name.split(' ').pop().toUpperCase()+' ★'+g.rank,'#ffe27a',1.1),500)}
+  if(f===PLAYER){toast(`${g.title} ${g.name} promoted to ${g.rank}★ — ${g.desc}`);SFX.promote()}}
+
+function newGame(player,scId){
+  PLAYER=player||PLAYER;const SC=SCEN[scId]||SCEN.grand;
+  occ.clear();cityGrid.clear();
+  const fac={};for(const p in POWERS)fac[p]={gold:POWERS[p].bloc==='N'?0:400,ind:POWERS[p].bloc==='N'?0:260,tech:20,tl:{inf:0,arm:0,art:0,mob:0,air:0,rkt:0,hvy:0,atom:0}};
+  fac[PLAYER].gold+=200;fac[PLAYER].ind+=120;
+  const gens={};for(const p in POWERS)gens[p]=(GENERALS[p]||[]).map((d,i)=>makeGeneral(p,i,d));
+  const alive={};for(const p of ACTIVE)alive[p]=true;
+  G={turn:SC.turn,sc:SCEN[scId]?scId:'grand',fog:fogPref,stats:{},log:[],dormant:{},bloc:{},cur:PLAYER,over:false,busy:false,units:[],cities:[],nid:1,started:false,fac,gens,alive,visDirty:true};
+  G.wx=seasonOf(G.turn);G.joined={};G.diff=diffPref;
+  for(const[name,c,r,tier,rg,own,capRaw]of MAPDATA.cities){
+    const k=MERGE[rg]||rg,cap=capRaw&&!MERGE[rg];
+    const max=50+30*tier;
+    let owner=TERR2POW[k];if(own!==COUNTRY[rg].fac&&own==='X')owner='JPN'; // occupied Chinese cities
+    if(SC.own&&SC.own[rg])owner=SC.own[rg];
+    const city={name,c,r,k,rg,owner,tier,hp:max,max,capital:!!cap,rec:0,land:LANDID[r][c]};
+    const sea=nbrs(c,r).find(n=>tiles[n.r][n.c].t==='sea');if(sea){city.port=true;city.dock=sea}
+    city.air=city.capital||tier>=3;if(OIL_CITIES.includes(name))city.oil=true;
+    G.cities.push(city);cityGrid.set(key(c,r),city);
+  }
+  nearestSame=[];
+  for(let r=0;r<ROWS;r++){nearestSame.push([]);for(let c=0;c<COLS;c++){
+    const k=tiles[r][c].k;let best=null,bd=1e9;
+    if(k)for(const ct of G.cities)if(ct.k===k){const d=hdist({c,r},ct);if(d<bd){bd=d;best=ct}}
+    nearestSame[r].push(best);
+  }}
+  for(const ct of G.cities){
+    const f=ct.owner,list=[];
+    if(blocOf(f)==='N'){if(ct.capital)list.push('inf')}
+    else{
+      if(ct.capital||ct.tier>=2)list.push('inf');
+      if(ct.tier===3)list.push('ht','art');
+      else if(ct.tier===2&&ct.capital)list.push('lt');
+    }
+    const spots=[{c:ct.c,r:ct.r},...nbrs(ct.c,ct.r).filter(n=>{const t=tileT(n.c,n.r);return t!=='sea'&&t!=='mountain'&&!cityAt(n.c,n.r)})];
+    list.forEach(t=>{const s=spots.find(h=>!unitAt(h.c,h.r));if(s)addUnit(t,f,s.c,s.r,ct.k)});
+    for(const t of START_FLEETS[ct.name]||[]){ // nearest free sea hexes around the port
+      let best=null,bd=9;for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=3;dr++){const c2=wrapC(ct.c+dc),r2=ct.r+dr;if(r2<0||r2>=ROWS||tileT(c2,r2)!=='sea'||unitAt(c2,r2))continue;const d=hdist(ct,{c:c2,r:r2});if(d<bd){bd=d;best={c:c2,r:r2}}}
+      if(best)addUnit(t,f,best.c,best.r,ct.k)}
+  }
+  // scenario reinforcements, war entry, and the years of research and stockpiling already behind each power
+  for(const[p,cn,list]of SC.extra||[]){const k=G.cities.find(x=>x.name===cn);if(!k)continue;
+    const seen=new Set([key(k.c,k.r)]);let fr=[{c:k.c,r:k.r}],cand=[];
+    for(let d=0;d<5&&cand.length<list.length+2;d++){const nx=[];for(const h of fr)for(const n of nbrs(h.c,h.r)){const kk=key(n.c,n.r);if(seen.has(kk))continue;seen.add(kk);nx.push(n);cand.push(n)}fr=nx}
+    for(const t of list){const nav=!!UT[t].naval,h=cand.find(n=>!unitAt(n.c,n.r)&&(nav?tileT(n.c,n.r)==='sea':tileT(n.c,n.r)!=='sea'&&tileT(n.c,n.r)!=='mountain'&&!cityAt(n.c,n.r)));if(h)addUnit(t,p,h.c,h.r,k.k)}}
+  const yrs=(SC.turn-1)/12;
+  for(const p of ACTIVE){const F=fac[p];F.gold+=Math.round(260*yrs);F.ind+=Math.round(180*yrs);const lv=Math.min(3,Math.floor(yrs*1.2));for(const t of['inf','arm','art','air'])F.tl[t]=lv;if(yrs>=1.5)F.tl.mob=1;if(yrs>=3.5){F.tl.rkt=1;F.tl.hvy=1}
+    if(!G.cities.some(k=>k.owner===p))alive[p]=false}
+  const sovSide=PLAYER==='SOV'||PLAYER==='MON';
+  for(const p of['SOV','MON','USA']){if(p===PLAYER||(sovSide&&p!=='USA'))continue;const at=ENTRY[p][0];if(SC.turn<at)G.dormant[p]=at;else if(p!=='USA')G.bloc[p]='A'}
+  if(SC.turn>=22&&sovSide){G.bloc.SOV='A';G.bloc.MON='A'}
+  G.init={};for(const p of ACTIVE)G.init[p]=G.cities.filter(k=>k.owner===p).length;
+  {const D=DIFF[G.diff];for(const p of ACTIVE)if(p!==PLAYER)fac[p].gold+=D.gold;else{fac[p].gold+=D.pgold;fac[p].ind+=Math.round(D.pgold*.4)}}
+  // AI powers start with two generals in the field; the player recruits theirs
+  for(const p of ACTIVE){if(p===PLAYER)continue;let n=0;
+    for(const g of G.gens[p]){if(n>=2)break;const u=G.units.find(u=>u.f===p&&!u.gen&&fitsGeneral(g,u)&&(g.br!=='arm'||u.type==='ht'||u.type==='lt'));if(u){assignGen(u,g,true);n++}}
+  }
+  floats=[];parts=[];clearSel();tintDirty=true;mapVer++;
+  fitCamera();updateHUD();
+}
+
+// ================= RULES =================
+function morale(u){
+  const nb=nbrs(u.c,u.r);let enemies=0,friends=0,blocked=6-nb.length;
+  const naval=UT[u.type].naval;
+  for(const n of nb){
+    const o=unitAt(n.c,n.r);
+    if(o&&isEnemy(u.f,o.f))enemies++;
+    else if(o)friends++;
+    else{const t=tileT(n.c,n.r);if(naval?t!=='sea':t==='sea')blocked++}
+  }
+  const g=genOf(u);
+  if(g&&g.iron)return'High';
+  if(enemies>=3&&enemies+blocked>=6)return'Chaos';
+  if(enemies>=2)return'Low';
+  if(g||friends>=2)return'High';
+  return'Normal';
+}
+function unitAtk(u){
+  const T=UT[u.type];let a=T.atk*(1+.1*G.fac[u.f].tl[T.grp]);
+  const g=genOf(u);if(g)a*=g.atk;
+  a*=GRADES[u.lv||0].atk;
+  a*=MORALE_MOD[morale(u)];
+  a*=.5+.5*Math.max(0,u.hp)/maxHp(u);
+  if(u.oos)a*=.8;
+  if(G.wx&&wxAt(u.c,u.r)==='snow'&&STYLE_OF(u.f)!=='SOV'&&!UT[u.type].naval)a*=.85;
+  if(embarked(u))a*=.5;
+  return a;
+}
+function movOf(u){const m=movOf0(u);if(G&&oilUse(u)&&G.fac[u.f]&&G.fac[u.f].oil<0)return Math.max(1,m-2);return m}
+function unitDef(u){
+  const T=UT[u.type];let d=T.def*(1+TERR[tileT(u.c,u.r)].def);
+  d*=MORALE_MOD[morale(u)];
+  const g=genOf(u);if(g)d*=g.def||1.1;
+  d*=GRADES[u.lv||0].def;
+  if(embarked(u))d*=.5;
+  if(u.beach!=null&&G.turn-u.beach<=1)d*=1.25;
+  return d;
+}
+function estDmg(att,tg,dist){
+  let m,d;const a=unitAtk(att);
+  if(tg.u){m=(TMULT[att.type]&&TMULT[att.type][tg.u.type])||1;d=unitDef(tg.u)}
+  else{m=CITYMULT[att.type];d=6*tg.city.tier}
+  const g=genOf(att);if(g&&g.ranged&&dist>=2)m*=1+g.ranged;if(g&&g.naval)m*=1+g.naval;
+  return a*m*30/(30+d);
+}
+function counterEst(att,tg,dist){
+  if(dist!==1)return 0;
+  if(tg.u){if(morale(tg.u)==='Chaos')return 0;
+    if(att.type==='ss'&&tg.u.type!=='dd')return 0;          // silent running
+    if(tg.u.type==='ss'&&!UT[att.type].naval)return 0;
+    if(UT[att.type].air&&!UT[tg.u.type].air&&!UT[tg.u.type].naval)return estDmg(tg.u,{u:att},1)*.4;
+    return estDmg(tg.u,{u:att},1)*(tg.u.type==='cv'?.4:.75)}
+  return tg.city.tier*7*(tg.city.b&&tg.city.b.fort?1.5:1)*30/(30+unitDef(att));
+}
+// seasons: snow in the northern winter (the Red Army shrugs it off), monsoon over South & Southeast Asia
+function seasonOf(t){const m=(8+t-1)%12;return m===11||m<=1?'winter':m===10||m===2?'late':m>=5&&m<=8?'monsoon':''}
+function wxAt(c,r){const s=G.wx;if(!s)return'';if(s==='winter')return r<=40&&tileT(c,r)!=='desert'?'snow':'';if(s==='late')return r<=33?'snow':'';if(s==='monsoon')return r>=59&&r<=77&&c>=180&&c<=222?'rain':'';return''}
+const WX_INFO={winter:['❄︎ WINTER','Snow covers the north: land units move slower there and attack 15% weaker — except the Red Army.'],late:['❄︎ FROST','Snow in the far north slows land units.'],monsoon:['☂︎ MONSOON','Monsoon rains bog down armies in South and Southeast Asia.']};
+function stepCost(u,a,b){const base=stepCost0(u,a,b);if(base===Infinity||UT[u.type].naval||UT[u.type].air||!G.wx||tileT(b.c,b.r)==='sea')return base;const w=wxAt(b.c,b.r);return w&&!(w==='snow'&&STYLE_OF(u.f)==='SOV')?base+1:base}
+function stepCost0(u,a,b){
+  const ta=tileT(a.c,a.r),tb=tileT(b.c,b.r);
+  if(UT[u.type].air)return 1;
+  if(UT[u.type].naval)return tb==='sea'?1:Infinity;
+  if(tb==='sea')return ta==='sea'?.5:2;
+  if(tb==='forest'||tb==='tundra')return u.type==='inf'?1:2;
+  if(tb==='mountain')return u.type==='ht'||u.type==='tht'?Infinity:(u.type==='inf'?2:3);
+  return 1;
+}
+function computeReach(u){
+  const R=new Map();const mp=movOf(u);
+  const start={c:u.c,r:u.r,cost:0,prev:null,end:true,stop:false};
+  R.set(key(u.c,u.r),start);const open=[start];
+  while(open.length){
+    let bi=0;for(let i=1;i<open.length;i++)if(open[i].cost<open[bi].cost)bi=i;
+    const n=open.splice(bi,1)[0];
+    if(n.stop||R.get(key(n.c,n.r))!==n)continue;
+    for(const m of nbrs(n.c,n.r)){
+      const sc=stepCost(u,n,m);if(!isFinite(sc))continue;
+      let nc=n.cost+sc;
+      if(nc>mp){if(n.cost===0)nc=mp;else continue}
+      const o=unitAt(m.c,m.r);if(o&&isEnemy(u.f,o.f))continue;
+      const ct=cityAt(m.c,m.r);if(ct&&isEnemy(u.f,ct.owner)&&(UT[u.type].air||UT[u.type].naval||ct.hp>0&&!(u.f===PLAYER||G.hot&&G.hot.includes(u.f))))continue; // the player may march into an empty city; the AI must breach it first
+      const k=key(m.c,m.r),ex=R.get(k);if(ex&&ex.cost<=nc)continue;
+      let stop=nc>=mp;
+      if(ct&&isEnemy(u.f,ct.owner))stop=true;
+      if(!UT[u.type].naval&&tileT(n.c,n.r)==='sea'&&tileT(m.c,m.r)!=='sea')stop=true;
+      if(nbrs(m.c,m.r).some(q=>{const e=unitAt(q.c,q.r);return e&&isEnemy(u.f,e.f)}))stop=true;
+      const node={c:m.c,r:m.r,cost:nc,prev:key(n.c,n.r),end:!o,stop};
+      R.set(k,node);open.push(node);
+    }
+  }
+  return R;
+}
+function targetsFrom(u,c,r){
+  const out=[],rng=UT[u.type].rng;
+  const seen=new Set();
+  const ring=[{c,r}];seen.add(key(c,r));
+  let frontier=[{c,r}];
+  for(let d=0;d<rng;d++){const nx=[];for(const h of frontier)for(const n of nbrs(h.c,h.r)){const k=key(n.c,n.r);if(!seen.has(k)){seen.add(k);nx.push(n);ring.push(n)}}frontier=nx}
+  for(const h of ring){
+    if(h.c===c&&h.r===r)continue;
+    const o=unitAt(h.c,h.r);
+    if(o){if(isEnemy(u.f,o.f)&&(u.type!=='ss'||UT[o.type].naval)&&!(u.f===PLAYER&&hiddenU(o)))out.push({c:h.c,r:h.r,u:o});continue}
+    if(u.type==='ss')continue;
+    const k=cityAt(h.c,h.r);if(k&&isEnemy(u.f,k.owner)&&k.hp>0)out.push({c:h.c,r:h.r,city:k});
+  }
+  return out;
+}
+function canAttack(u){return !u.attacked}
+function canMove(u){return !u.moved&&!u.attacked&&morale(u)!=='Chaos'}
+function spawnHexes(city,type){
+  const T=UT[type];
+  if(T.air){if(!city.air)return[];return[{c:city.c,r:city.r},...nbrs(city.c,city.r)].filter(n=>!unitAt(n.c,n.r))}
+  if(T.naval){if(!city.port)return[];const out=[],seen=new Set([key(city.c,city.r)]);let fr=[{c:city.c,r:city.r}]; // water within 2 hexes of the port
+    for(let d=0;d<2;d++){const nx=[];for(const h of fr)for(const n of nbrs(h.c,h.r)){const k=key(n.c,n.r);if(seen.has(k))continue;seen.add(k);if(tileT(n.c,n.r)!=='sea')continue;nx.push(n);if(!unitAt(n.c,n.r))out.push(n)}fr=nx}
+    return out}
+  return[{c:city.c,r:city.r},...nbrs(city.c,city.r)].filter(h=>{
+    if(unitAt(h.c,h.r))return false;const t=tileT(h.c,h.r);
+    if(T.naval)return t==='sea';
+    if(t==='sea')return false;if((type==='ht'||type==='tht')&&t==='mountain')return false;
+    const ct=cityAt(h.c,h.r);if(ct&&ct.owner!==city.owner)return false;return true;});
+}
+function canAfford(f,type,lv,k){const c=costOf(type,lv,k),F=G.fac[f];return F.gold>=c.g&&F.ind>=c.i}
+function recruit(f,type,city,c,r,lv){
+  lv=lv||0;const F=G.fac[f],cost=costOf(type,lv,city);F.gold-=cost.g;F.ind-=cost.i;
+  if(f===PLAYER)S.undo=null;
+  const u=addUnit(type,f,c,r,city.k);u.lv=lv;u.hp=maxHp(u);u.moved=u.attacked=true;city.rec=G.turn;st(f).r++;
+  floatText(c,r,lv?GRADES[lv].name.toUpperCase()+' DEPLOYED':'DEPLOYED','#f1e2a0');if(f===PLAYER)SFX.deploy();updateHUD();if(f===PLAYER)autosave();return u;
+}
+function assignGen(u,g,free){
+  if(!free)G.fac[u.f].gold-=g.cost;
+  const old=maxHp(u);u.gen=g.id;g.unit=u.id;u.hp+=maxHp(u)-old;
+  if(!free){floatText(u.c,u.r,g.skill.toUpperCase(),'#ffd85a');autosave()}
+  updateHUD();
+}
+function kill(u){
+  G.units=G.units.filter(x=>x!==u);if(occ.get(key(u.c,u.r))===u)occ.delete(key(u.c,u.r));st(u.f).l++;if(G.newsLoss&&u.f===PLAYER&&G.cur!==PLAYER)G.newsLoss.u++;G.visDirty=true;
+  const g=genOf(u);if(g){g.unit=null;g.fallen=true}
+  boom(u.px,u.py);if(G&&(u.f===PLAYER||isVisible(u))&&!(G.cur!==PLAYER&&aiSpeed===3))SFX.explode();
+  if(S.unit===u)clearSel();
+}
+function capture(city,f){
+  const prev=city.owner;if(G.newsLoss&&prev===PLAYER&&f!==PLAYER)G.newsLoss.c.push(city.name);city.owner=f;city.hp=Math.round(city.max*.5);tintDirty=true;mapVer++;G.visDirty=true;st(f).c++;{const cu=unitAt(city.c,city.r);if(cu&&cu.f===f)gainXp(cu,1)}
+  if(!city.capital&&(f===PLAYER||prev===PLAYER)&&city.tier>=2)logEv(`${POWERS[f].name} took ${city.name}`,f===PLAYER?'#9be07c':'#ff8a70');
+  floatText(city.c,city.r,'CAPTURED','#ffe27a',1.3);
+  let msg=`${POWERS[f].name} captured ${city.name}`;
+  if(city.capital&&(f===PLAYER||prev===PLAYER||isVisible(city)))SFX.fall();else if(f===PLAYER)SFX.capture();else if(prev===PLAYER)SFX.lost();
+  if(city.capital){
+    let n=0;for(const k of G.cities)if(k.k===city.k&&k.owner===prev&&k!==city&&k.land===city.land){k.owner=f;k.hp=Math.round(k.max*.5);n++}
+    logEv(`${COUNTRY[city.k].name} surrenders — ${city.name} falls to ${POWERS[f].name}`,'#ffd85a');
+    msg=`${COUNTRY[city.k].name} surrenders to ${POWERS[f].name}!`+(n?` ${n} more cit${n>1?'ies':'y'} change hands.`:'');
+    if(f===PLAYER||prev===PLAYER||isVisible(city))banner(COUNTRY[city.k].name.toUpperCase()+' FALLS',1300);
+  }
+  if(f===PLAYER||prev===PLAYER||isVisible(city))toast(msg);
+  if(city.capital&&ACTIVE.includes(prev)&&!['CHN','SOV','GBR','USA'].includes(prev)&&prev!==PLAYER&&!(G.hot&&G.hot.includes(prev))&&G.alive[prev]){
+    const left=G.cities.filter(k=>k.owner===prev),start=(G.init&&G.init[prev])||left.length+1;
+    if(left.length<start*.4){for(const k of left){k.owner=f;k.hp=Math.round(k.max*.5)}for(const u of [...G.units])if(u.f===prev){occ.delete(key(u.c,u.r));G.units=G.units.filter(x=>x!==u)}
+      G.alive[prev]=false;tintDirty=true;mapVer++;G.visDirty=true;const txt=`${POWERS[prev].name} signs an armistice with ${POWERS[f].name}`;logEv(txt,'#ffd85a');
+      if(G.started){banner('ARMISTICE',1300);toast(`${txt} — its remaining ${left.length} cities pass to ${POWERS[f].name}.`)}}}
+  checkVictory();
+}
+function checkVictory(){
+  if(G.over)return;
+  for(const f of ACTIVE){
+    if(G.alive[f]&&!G.cities.some(k=>k.owner===f)){
+      G.alive[f]=false;
+      for(const u of G.units.filter(u=>u.f===f))kill(u);
+      logEv(`${POWERS[f].name} is knocked out of the war`,'#e0a03c');
+      if(f!==PLAYER)toast(`${POWERS[f].name} has been knocked out of the war!`);
+    }
+  }
+  if(G.hot&&G.hot.some(h=>!G.alive[h])){const dead=G.hot.find(h=>!G.alive[h]),win=G.hot.find(h=>G.alive[h]);gameOver(true,`${POWERS[dead].name} has been defeated.${win?' '+POWERS[win].name+' wins the war!':''}`)}
+  else if(!G.alive[PLAYER])gameOver(false);
+  else if(G.sc&&SCEN[G.sc].obj){const S2=SCEN[G.sc];if(S2.obj.every(n=>{const k=G.cities.find(c=>c.name===n);return k&&blocOf(k.owner)===S2.att}))gameOver(blocOf(PLAYER)===S2.att,`${BLOCS[S2.att].name} forces hold ${S2.obj.join(' and ')}.`)}
+  else if(!ACTIVE.some(p=>G.alive[p]&&(isEnemy(PLAYER,p)||G.dormant&&G.dormant[p]&&blocOf(p)!==blocOf(PLAYER))))gameOver(true);
+}
+function supplyMap(f){
+  const vis=new Uint8Array(COLS*ROWS);let q=[];
+  for(const k of G.cities)if(k.owner===f||(blocOf(k.owner)===blocOf(f)&&blocOf(f)!=='N')){const i=k.r*COLS+k.c;if(!vis[i]){vis[i]=1;q.push(k.c,k.r)}}
+  for(let d=0;d<7&&q.length;d++){const nq=[];for(let j=0;j<q.length;j+=2)for(const n of nbrs(q[j],q[j+1])){const i=n.r*COLS+n.c;if(vis[i])continue;if(tileT(n.c,n.r)==='sea')continue;const o=unitAt(n.c,n.r);if(o&&isEnemy(f,o.f))continue;vis[i]=1;nq.push(n.c,n.r)}q=nq}
+  return vis}
+function applySupply(f){
+  const vis=supplyMap(f);
+  for(const u of G.units){if(u.f!==f)continue;const sea=tileT(u.c,u.r)==='sea';u.oos=!sea&&!UT[u.type].air&&!vis[u.r*COLS+u.c];
+    if(u.oos){const d=Math.max(1,Math.round(maxHp(u)*.08));const nh=Math.max(1,u.hp-d);if(nh<u.hp){u.hp=nh;if(f===PLAYER)floatText(u.c,u.r,'NO SUPPLY -'+d,'#ffb050',.9)}}}}
+// neutral nations that historically entered the war: [turn, bloc, headline]
+const JOIN_SCHED={DEN:[8,'A','Germany invades Denmark and Norway!'],NOR:[8,'A',null],LOW:[9,'A','Germany invades the Low Countries — Belgium and the Netherlands join the Allies!'],
+  GRE:[14,'A','Italy invades Greece — Greece joins the Allies!'],HUN:[15,'X','Hungary and Romania join the Axis'],ROM:[15,'X',null],BUL:[19,'X','Bulgaria joins the Axis'],
+  YUG:[20,'A','Germany invades Yugoslavia — Yugoslavia joins the Allies!'],FIN:[22,'X','Finland joins the Axis to retake its lost lands'],SIA:[28,'X','Thailand joins the Axis'],BRA:[36,'A','Brazil declares war on the Axis']};
+function commanderFor(b,p){
+  if(blocOf(PLAYER)===b&&G.alive[PLAYER]&&!(G.hot&&G.hot.length>1))return PLAYER;
+  if(G.hot){const h=G.hot.find(x=>blocOf(x)===b&&G.alive[x]);if(h)return h}
+  const home=G.cities.find(k=>k.owner===p&&k.capital)||G.cities.find(k=>k.owner===p);if(!home)return null;
+  let best=null,bd=1e9;for(const q of ACTIVE){if(!G.alive[q]||blocOf(q)!==b||G.dormant&&G.dormant[q])continue;const cap=G.cities.find(k=>k.owner===q&&k.capital)||G.cities.find(k=>k.owner===q);if(!cap)continue;const d=hdist(cap,home);if(d<bd){bd=d;best=q}}
+  return best}
+// a neutral joins bloc b: its cities and army come under the command of the nearest major power of that bloc
+function joinWar(p,b,why){
+  if(blocOf(p)!=='N'||!POWERS[p]||ACTIVE.includes(p))return;const to=commanderFor(b,p);if(!to)return;
+  const cs=G.cities.filter(k=>k.owner===p);if(!cs.length)return;
+  for(const k of cs)k.owner=to;for(const u of G.units)if(u.f===p)u.f=to;
+  G.joined=G.joined||{};G.joined[p]=[b,to];tintDirty=true;mapVer++;G.visDirty=true;
+  const txt=why||`${POWERS[p].name} joins the ${BLOCS[b].name}`;logEv(`${txt} (under ${POWERS[to].name} command)`,b==='A'?'#9fc0e0':'#ff9a80');
+  if(G.started&&(to===PLAYER||cs.some(k=>isVisible(k)))){toast(`${POWERS[p].name} joins the ${BLOCS[b].name}${to===PLAYER?' — its forces are now yours to command!':''}`);if(to===PLAYER)SFX.capture()}}
+const ENTRY={SOV:[22,'Germany invades the Soviet Union — the USSR joins the Allies!'],MON:[22,null],USA:[28,'Pearl Harbor! The United States enters the war!']};
+function wakePower(p,by){if(!G.dormant||!G.dormant[p])return;delete G.dormant[p];
+  if((p==='SOV'||p==='MON')&&(!by||blocOf(by)!=='A')){G.bloc=G.bloc||{};G.bloc[p]='A'}
+  tintDirty=true;mapVer++;G.visDirty=true;const P=POWERS[p];
+  if(p==='MON')return;
+  const txt=by===PLAYER?`${POWERS[PLAYER].name} declares war on ${P.name}!`:ENTRY[p]?ENTRY[p][1]:`${P.name} enters the war`;
+  logEv(txt,'#ffd85a');if(G.started){banner(P.name.toUpperCase()+' AT WAR',1400);toast(txt);SFX.war()}}
+function checkEntries(){if(G.sc==='grand'||!G.sc)for(const p in JOIN_SCHED){const[t,b,h]=JOIN_SCHED[p];if(G.turn>=t&&!(G.joined&&G.joined[p]))joinWar(p,b,h)}
+  if(!G.dormant)return;for(const p in G.dormant)if(G.turn>=G.dormant[p])wakePower(p)}
+function startTurn(f){
+  G.cur=f;G.wx=seasonOf(G.turn);checkEntries();const F=G.fac[f];let g=0,i=0,t=0;
+  const D0=DIFF[G.diff||'normal'],mul=f===PLAYER||(G.hot&&G.hot.includes(f))?D0.pmul:D0.mul;
+  for(const k of G.cities){
+    if(k.owner===f){const inc=INCOME[k.tier],fy=k.b&&k.b.fac;g+=inc.g*(fy?1.25:1);i+=inc.i*(fy?2:1);t+=inc.t}
+    if(k.owner===f||(f===PLAYER&&blocOf(k.owner)==='N'))k.hp=Math.min(k.max,k.hp+Math.round(k.max*.1));
+  }
+  g=Math.round(g*mul);i=Math.round(i*mul);t=Math.round(t*mul);
+  applySupply(f);
+  F.gold+=g;F.ind+=i;F.tech+=t;
+  {const oi=oilIncome(f),ou=oilUpkeep(f);F.oil=Math.max(-50,Math.min(600,(F.oil==null?120:F.oil)+oi-ou));F.oilNet=oi-ou}
+  for(const u of G.units)if(u.f===f){
+    const rested=!u.moved&&!u.attacked&&!u.oos&&u.hp<maxHp(u)&&!cityAt(u.c,u.r)&&G.turn>1;
+    if(rested){const h=Math.round(maxHp(u)*.1);u.hp=Math.min(maxHp(u),u.hp+h);if(f===PLAYER)floatText(u.c,u.r,'+'+h+' rest','#8fe08f',.85)}
+    u.moved=u.attacked=u.blitz=false;u.attackedOnce=false;
+    const k=cityAt(u.c,u.r);
+    if(k&&k.owner===f&&u.hp<maxHp(u)){const h=Math.min(maxHp(u)-u.hp,Math.round(maxHp(u)*.2));u.hp+=h;if(f===PLAYER)floatText(u.c,u.r,'+'+h,'#8fe08f')}
+  }
+  updateHUD();return{g,i,t};
+}
+
+// ================= ACTIONS (animated) =================
+const sleep=ms=>ms>0?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
+let aiSpeed=2;try{aiSpeed=+localStorage.getItem('ifw-aispeed')||2}catch(e){}
+const SPD=()=>aiSpeed===1?1:.35;
+const asleep=ms=>sleep(ms*SPD());
+function tween(u,to,ms){
+  to={x:to.x+Math.round((u.px-to.x)/PERIOD)*PERIOD,y:to.y};
+  if(!ms){u.px=to.x;u.py=to.y;return Promise.resolve()}
+  return new Promise(res=>{const a={x:u.px,y:u.py},t0=performance.now();
+    (function step(){const t=Math.min(1,(performance.now()-t0)/ms),e=t<.5?2*t*t:1-(-2*t+2)**2/2;
+      u.px=a.x+(to.x-a.x)*e;u.py=a.y+(to.y-a.y)*e;t<1?requestAnimationFrame(step):res()})()});
+}
+function pathTo(R,c,r){const p=[];let k=key(c,r);while(k!==null&&k!==undefined){const n=R.get(k);p.unshift(n);k=n.prev}return p}
+async function moveUnit(u,c,r,R,fast){
+  const path=pathTo(R,c,r),step=u.f===PLAYER?90:45*SPD();
+  if(fast){const p=h2p(c,r);u.px=p.x;u.py=p.y}
+  else{if(hear(u.f,u))SFX.move(u.type);}
+  if(!fast)for(let i=1;i<path.length;i++){const sea=tileT(path[i-1].c,path[i-1].r)==='sea',air=UT[u.type].air;if(!air)for(let j=0;j<2;j++)parts.push({trail:sea?'wake':'dust',x:u.px+(Math.random()-.5)*10,y:u.py+10,t0:performance.now()+j*step*.4,life:sea?.9:.7});await tween(u,h2p(path[i].c,path[i].r),step)}
+  const fromSea=!UT[u.type].naval&&!UT[u.type].air&&tileT(u.c,u.r)==='sea'&&tileT(c,r)!=='sea';
+  relocate(u,c,r);u.moved=true;{const p=h2p(c,r);u.px=p.x;u.py=p.y}
+  if(fromSea){u.beach=G.turn;floatText(c,r,'BEACHHEAD','#bfe6ff',.95)}
+  const k=cityAt(c,r);if(k&&isEnemy(u.f,k.owner)&&!UT[u.type].naval&&!UT[u.type].air)capture(k,u.f);
+}
+function provoke(att,tgOwner){if(!tgOwner||blocOf(tgOwner)!=='N'||!POWERS[tgOwner]||ACTIVE.includes(tgOwner))return;const ab=blocOf(att);joinWar(tgOwner,ab==='A'?'X':'A',`${POWERS[att].name} attacks ${POWERS[tgOwner].name}!`)}
+async function doAttack(att,tg,fast){
+  if(att.f===PLAYER)S.undo=null;
+  const dist=hdist(att,tg),tp=h2p(tg.c,tg.r),home={x:att.px,y:att.py};tp.x+=Math.round((home.x-tp.x)/PERIOD)*PERIOD;
+  const sp=att.f===PLAYER?1:.6*SPD();
+  const loud=!fast&&hear(att.f,att,tg);if(loud)SFX.attack(att.type,dist);
+  if(!fast){const dx=tp.x-home.x,dy=tp.y-home.y,L=Math.hypot(dx,dy)||1;parts.push({flash:true,x:home.x+dx/L*16,y:home.y+dy/L*16-6,t0:performance.now(),life:.16})}
+  if(!fast){if(dist===1)await tween(att,{x:home.x+(tp.x-home.x)*.35,y:home.y+(tp.y-home.y)*.35},110*sp);else shell(home,tp)}
+  const g=genOf(att),crit=Math.random()<.1+((g&&g.crit)||0);
+  const dmg=Math.max(1,Math.round(estDmg(att,tg,dist)*(.9+Math.random()*.2)*(crit?1.5:1)));
+  let cd=counterEst(att,tg,dist);cd=cd?Math.max(1,Math.round(cd*(.9+Math.random()*.2))):0; // simultaneous: counter computed before damage lands
+  if(loud)setTimeout(()=>SFX.impact(!tg.u||crit),att.type==='ss'?0:dist>1?200:30);
+  if(tg.u){tg.u.hp-=dmg;floatText(tg.c,tg.r,(crit?'CRIT -':'-')+dmg,crit?'#ffd14a':'#ff6b5a',crit?1.35:1);if(!fast)hit(tp)}
+  else{
+    tg.city.hp=Math.max(0,tg.city.hp-dmg);floatText(tg.c,tg.r,(crit?'CRIT -':'-')+dmg,crit?'#ffd14a':'#ffa45a',crit?1.35:1);if(!fast)hit(tp);
+    if(tg.city.hp===0)setTimeout(()=>floatText(tg.c,tg.r,'DEFENCES BREACHED','#ffe27a'),350);
+  }
+  if(cd){att.hp-=cd;setTimeout(()=>floatText(att.c,att.r,'-'+cd,'#ff9c8f',.9),180)}
+  if(!fast){if(dist===1)await tween(att,home,120*sp);else await sleep(220*sp)}
+  const killed=tg.u&&tg.u.hp<=0;
+  if(killed){kill(tg.u);st(att.f).k++;gainXp(att,1)}
+  if(att.hp<=0){kill(att);checkVictory();return}
+  att.moved=true;att.attackedOnce=true;
+  if(killed&&(att.type==='ht'||att.type==='tht')&&!att.blitz){att.blitz=true;att.attacked=false;floatText(att.c,att.r,'BLITZKRIEG!','#ffd14a',1.2)}
+  else att.attacked=true;
+  provoke(att.f,tg.u?tg.u.f:tg.city.owner);
+  checkVictory();
+}
+
+/*SFX*/
+
+// ================= FOG OF WAR =================
+const VOFF={};function voff(par,R){const k=par+'|'+R;if(VOFF[k])return VOFF[k];const o=[],c0=par?11:10,r0=10;for(let dc=-R;dc<=R;dc++)for(let dr=-R-1;dr<=R+1;dr++){if(hdist({c:c0,r:r0},{c:c0+dc,r:r0+dr})<=R)o.push([dc,dr])}return VOFF[k]=o}
+let visS=new Set(),visVer=0;
+function visSet(){if(!G.visDirty)return visS;G.visDirty=false;visVer++;const S2=new Set(),b=blocOf(PLAYER);
+  const add=(c,r,R)=>{for(const[dc,dr]of voff(c&1,R)){const r2=r+dr;if(r2<0||r2>=ROWS)continue;S2.add(key(wrapC(c+dc),r2))}};
+  for(const u of G.units)if(u.f===PLAYER||blocOf(u.f)===b&&b!=='N')add(u.c,u.r,UT[u.type].naval?3:u.type==='rkt'||u.type==='art'?2:3);
+  for(const k of G.cities)if(k.owner===PLAYER||blocOf(k.owner)===b&&b!=='N')add(k.c,k.r,k.air?4:2);
+  for(const x of G.recon||[])if(x.t===G.turn)add(x.c,x.r,4);
+  return visS=S2}
+const seen=(c,r)=>!G.fog||visSet().has(key(c,r));
+const hiddenU=u=>!!u&&G.fog&&u.f!==PLAYER&&blocOf(u.f)!==blocOf(PLAYER)&&!seen(u.c,u.r);
+
+// ================= AIR FORCE =================
+let planes=[];
+const hear=(f,...o)=>G&&(f===PLAYER||o.some(x=>x&&isVisible(x)))&&!(f!==PLAYER&&aiSpeed===3);
+const airRange=(f,m)=>AIR[m].rng+(G.fac[f].tl.air||0);
+const airFoe=(f,o,ai)=>isEnemy(f,o)&&(!ai||blocOf(o)!=='N');
+function airTargets(k,m,f,ai){
+  const R=airRange(f,m),out=[];
+  for(let dc=-R;dc<=R;dc++)for(let dr=-R-1;dr<=R+1;dr++){
+    const c=wrapC(k.c+dc),r=k.r+dr;if(r<0||r>=ROWS)continue;const h={c,r};if(hdist(k,h)>R)continue;
+    const u=unitAt(c,r),ct=cityAt(c,r);
+    if(m==='strike'){if(u&&airFoe(f,u.f,ai)&&(ai||seen(c,r)))out.push({c,r,u})}
+    else if(m==='recon'){out.push({c,r})}
+    else if(m==='nuke'){if(ct&&airFoe(f,ct.owner,ai))out.push({c,r,city:ct})}
+    else if(m==='bomb'){if(ct&&airFoe(f,ct.owner,ai)&&(ct.hp>0||(u&&isEnemy(f,u.f))))out.push({c,r,city:ct})}
+    else if(!u&&tileT(c,r)!=='sea'&&(!ct||allied(f,ct.owner)||ct.hp===0&&airFoe(f,ct.owner,ai)))out.push({c,r,city:ct})}
+  return out}
+function flakAt(f,h){let m=1;for(const k of G.cities){if(!(k.air||k.b&&k.b.aa)||!isEnemy(f,k.owner)||blocOf(k.owner)==='N'||hdist(k,h)>4)continue;m=Math.min(m,k.b&&k.b.aa?.55:.7)}return m<1?m:0}
+function airPlane(sp,f,a,b,ms,back){const o={sp,f,ax:a.x,ay:a.y,bx:b.x,by:b.y,t0:performance.now(),ms,back};planes.push(o);return o}
+async function airMission(f,k,m,c,r,fast){
+  const F=G.fac[f],A=AIR[m],cost=A.cost;F.gold-=cost.g;F.ind-=cost.i;if(m==='recon')k.reconT=G.turn;else k.sortie=G.turn;
+  const home=h2p(k.c,k.r),tp=h2p(c,r);tp.x+=Math.round((home.x-tp.x)/PERIOD)*PERIOD;
+  const pl=f===PLAYER,show=!fast&&(pl||isVisible(k)||isVisible({c,r}));const sp=pl?1:.6*SPD();
+  const lvl=1+.1*(F.tl.air||0),flak=m==='recon'?0:flakAt(f,{c,r});let fm=flak||1;
+  if(show){const ms=(650+hdist(k,{c,r})*70)*sp;airPlane(A.sp,f,home,tp,ms);if(hear(f,k,{c,r}))SFX.plane(ms,m!=='strike');
+    if(hear(f,k,{c,r})){if(m==='bomb')setTimeout(()=>SFX.bombs(4),Math.max(0,ms-520));else if(m==='strike')setTimeout(()=>SFX.strafe(),Math.max(0,ms-480));else setTimeout(()=>SFX.chute(),ms)}
+    await sleep(ms)}
+  if(flak)floatText(c,r,'FLAK!','#ffc36a',.9);
+  if(m!=='recon'){const icp=G.units.find(x=>UT[x.type].air&&isEnemy(f,x.f)&&blocOf(x.f)!=='N'&&hdist(x,{c,r})<=3);if(icp){fm*=.5;floatText(icp.c,icp.r,'INTERCEPT!','#bfe6ff',1);if(show&&hear(f,icp))SFX.strafe()}}
+  if(m==='recon'){G.recon=(G.recon||[]).filter(x=>x.t===G.turn);G.recon.push({c,r,t:G.turn});G.visDirty=true;floatText(c,r,'RECON','#bfe6ff')}
+  else if(m==='nuke'){
+    const ct=cityAt(c,r);G.flash=performance.now();if(show){parts.push({mush:true,x:tp.x,y:tp.y,t0:performance.now(),life:3.2});for(let i=0;i<4;i++)setTimeout(()=>boom(tp.x+(Math.random()-.5)*60,tp.y+(Math.random()-.5)*40),i*120)}
+    SFX.nuke();if(ct){ct.hp=0;floatText(c,r,'ATOMIC STRIKE','#fff6c0',1.5)}
+    for(const u of [...G.units]){const d=hdist(u,{c,r});if(d>1)continue;const dmg=d?70:110;u.hp-=dmg;if(u.hp<=0){kill(u);if(isEnemy(f,u.f))st(f).k++}}
+    logEv(`${POWERS[f].name} drops an atomic bomb on ${ct?ct.name:'the enemy'}`,'#fff6c0');banner('ATOMIC BOMB',1400);
+    if(show)await sleep(900*sp)}
+  else if(m==='strike'){
+    const u=unitAt(c,r);if(u){const dmg=Math.max(1,Math.round(36*lvl*fm*(UT[u.type].naval?1.15:1)*30/(30+unitDef(u)*.6)*(.9+Math.random()*.2)));
+      u.hp-=dmg;setTimeout(()=>floatText(c,r,'-'+dmg,'#ff6b5a',1.15),flak?250:0);if(show){hit(tp);boom(tp.x,tp.y)}if(u.hp<=0){kill(u);st(f).k++}}}
+  else if(m==='bomb'){
+    const ct=cityAt(c,r),u=unitAt(c,r);
+    if(show)for(let i=0;i<5;i++)setTimeout(()=>boom(tp.x+(Math.random()-.5)*34,tp.y+(Math.random()-.5)*26),i*110);
+    const dmg=Math.round(44*lvl*fm*(.9+Math.random()*.2));ct.hp=Math.max(0,ct.hp-dmg);floatText(c,r,'-'+dmg,'#ffa45a',1.2);
+    if(u&&isEnemy(f,u.f)){const d2=Math.round(16*lvl*fm);u.hp-=d2;setTimeout(()=>floatText(c,r+1,'-'+d2,'#ff6b5a'),300);if(u.hp<=0)kill(u)}
+    if(ct.hp===0)setTimeout(()=>floatText(c,r,'DEFENCES BREACHED','#ffe27a'),450);
+    if(show)await sleep(450*sp)}
+  else{
+    if(show){for(let i=0;i<3;i++)parts.push({chute:true,f,x:tp.x+(i-1)*14,y:tp.y,t0:performance.now()+i*120,life:.9});await sleep(1100*sp)}
+    const u=addUnit('para',f,c,r);u.hp=Math.round(maxHp(u)*(flak?.8:1));u.moved=u.attacked=true;
+    floatText(c,r,'AIRBORNE!','#f1e2a0',1.15);
+    const ct=cityAt(c,r);if(ct&&isEnemy(f,ct.owner))capture(ct,f);}
+  if(show)airPlane(A.sp,f,tp,{x:home.x,y:home.y},(500+hdist(k,{c,r})*50)*sp,true);
+  {const ct=cityAt(c,r),uu=unitAt(c,r);if(m==='strike'||m==='bomb'||m==='nuke')provoke(f,uu?uu.f:ct?ct.owner:null)}
+  if(pl)S.undo=null;checkVictory();updateHUD();if(pl)autosave();
+}
+function buildAirfield(k){SFX.build();const F=G.fac[PLAYER];F.gold-=AIRFIELD_COST.g;F.ind-=AIRFIELD_COST.i;k.air=true;k.sortie=G.turn;floatText(k.c,k.r,'AIRFIELD BUILT','#f1e2a0');updateHUD();autosave()}
+async function aiAir(f){
+  const F=G.fac[f];let n=0;const cap=1+Math.floor(G.turn/5);
+  for(const k of G.cities){
+    if(k.owner!==f||!k.air||k.sortie===G.turn||n>=cap||G.over)continue;
+    if(F.gold<220)break;
+    let m=null,t=null;
+    if(F.tl.atom&&F.gold>=650&&F.ind>=420&&Math.random()<.5){const T=airTargets(k,'nuke',f,true).sort((a,b)=>b.city.tier+(b.city.capital?2:0)-a.city.tier-(a.city.capital?2:0));if(T.length){await airMission(f,k,'nuke',T[0].c,T[0].r,aiSpeed===3);n++;continue}}
+    const P=airTargets(k,'para',f,true).filter(h=>h.city&&isEnemy(f,h.city.owner));
+    if(P.length&&F.gold>=AIR.para.cost.g+80){m='para';t=P[0]}
+    else{const r=Math.random();
+      if(r<.4&&F.ind>=AIR.strike.cost.i){const T=airTargets(k,'strike',f,true);if(T.length){T.sort((a,b)=>a.u.hp-b.u.hp);m='strike';t=T[0]}}
+      else if(r<.65&&F.gold>=AIR.bomb.cost.g+150&&F.ind>=AIR.bomb.cost.i){const T=airTargets(k,'bomb',f,true).filter(h=>G.units.some(u=>u.f===f&&hdist(u,h)<=3));if(T.length){m='bomb';t=T[0]}}}
+    if(!m)continue;
+    await airMission(f,k,m,t.c,t.r,aiSpeed===3);n++;
+  }
+}
+
+// ================= PLAYER INPUT =================
+function clearSel(){S.appoint=null;S.unit=null;S.city=null;S.reach=null;S.targets=[];S.mode=null;S.spawns=[];closeDrawer()}
+function selectUnit(u){
+  if(u.f===PLAYER)tutStep('select');
+  S.unit=u;S.city=null;S.mode=null;S.spawns=[];S.reach=null;S.targets=[];
+  if(u.f===PLAYER&&G.cur===PLAYER){
+    if(canMove(u))S.reach=computeReach(u);
+    else if(S.undo&&S.undo.u===u&&S.undo.R&&!u.attacked&&!u.attackedOnce)S.reach=S.undo.R; // still free to change this move
+    if(canAttack(u))S.targets=targetsFrom(u,u.c,u.r);
+  }
+  showUnitPanel(u);
+}
+function selectCity(k){S.unit=null;S.reach=null;S.targets=[];S.city=k;S.mode=null;S.spawns=[];showCityPanel(k)}
+function inputLocked(){return G.busy||G.over||G.cur!==PLAYER||!G.started}
+// explain why a nearby tile can't be reached, instead of silently ignoring the tap
+function whyBlocked(u,c,r){
+  const T=UT[u.type],t=tileT(c,r),o=unitAt(c,r),k=cityAt(c,r),d=hdist(u,{c,r});
+  if(o&&!hiddenU(o)&&o.f!==PLAYER&&!isEnemy(PLAYER,o.f))return`You can't move onto ${POWERS[o.f]?POWERS[o.f].name:'their'} troops — you're not at war with them.`;
+  if(o&&!hiddenU(o)&&isEnemy(PLAYER,o.f))return u.attacked?'This unit has already attacked this turn.':d>T.rng?`Out of range — ${T.name.toLowerCase()} can fire ${T.rng} hex${T.rng>1?'es':''}. Move closer first.`:u.type==='ss'&&!UT[o.type].naval?'Submarines can only attack ships.':'Can’t attack that target.';
+  if(u.attacked)return'This unit has already attacked — it can’t move again this turn.';
+  if(u.moved)return'This unit has already moved this turn.';
+  if(morale(u)==='Chaos')return'This unit is in CHAOS (surrounded on most sides) and can’t move. Break the encirclement first.';
+  if(T.naval&&t!=='sea')return'Ships can only sail on water.';
+  if(t==='mountain'&&(u.type==='ht'||u.type==='tht'))return`${utName(u.type,u.f)}s are too heavy to cross mountains.`;
+  if(k&&isEnemy(PLAYER,k.owner)&&UT[u.type].air)return'Aircraft can’t capture cities — send a land unit in.';
+  if(d===1)return'Can’t move there.';
+  const n=S.reach&&[...S.reach.values()].some(x=>hdist(x,{c,r})===1&&x.stop&&x.cost<movOf(u));
+  if(n)return'Enemy units nearby stop your advance — units must halt when they move next to an enemy.';
+  if(G.wx&&wxAt(c,r))return`Too far — ${wxAt(c,r)==='snow'?'snow':'monsoon mud'} costs extra movement.`;
+  return`Too far — this unit has ${movOf(u)} movement; forests, tundra, mountains and sea cost more.`}
+async function onTap(c,r){
+  if(!inb(c,r))return;
+  if(G&&G.edit){editTap(c,r);return}
+  if(inputLocked()){let o=unitAt(c,r);const k=cityAt(c,r);if(hiddenU(o))o=null;if(!G.busy&&!G.over){if(o)showUnitPanel(o);else if(k)showCityPanel(k)}return}
+  if(S.appoint){
+    const g=G.gens[PLAYER].find(x=>x.id===S.appoint),o=unitAt(c,r);S.appoint=null;
+    if(o&&o.f===PLAYER&&!o.gen&&fitsGeneral(g,o)&&G.fac[PLAYER].gold>=g.cost){assignGen(o,g);selectUnit(o);toast(`${g.title} ${g.name} takes command`)}
+    else{toast(o&&o.f===PLAYER?(o.gen?'That unit already has a commander':g.br==='nav'?'Admirals can only command warships':'Generals cannot command warships'):'Appointment cancelled');if(o)selectUnit(o)}
+    return;
+  }
+  if(S.mode==='air'){
+    const A=S.air,ok=S.airT.some(h=>h.c===c&&h.r===r);S.mode=null;S.targets=[];S.spawns=[];S.airT=[];
+    if(ok){G.busy=true;closeDrawer();updateHUD();await airMission(PLAYER,A.k,A.m,c,r);G.busy=false;updateHUD();if(!G.over)selectCity(A.k)}
+    else showCityPanel(A.k);
+    return;
+  }
+  if(S.mode==='recruit'){
+    if(S.spawns.some(h=>h.c===c&&h.r===r)){tutStep('recruit');recruit(PLAYER,S.rtype,S.city,c,r,S.grade||0);S.mode=null;S.spawns=[];showCityPanel(S.city);return}
+    S.mode=null;S.spawns=[];showCityPanel(S.city);return;
+  }
+  const u=S.unit;
+  if(u&&u.f===PLAYER){
+    let tg=S.targets.find(t=>t.c===c&&t.r===r);
+    if(tg&&tg.city&&!unitAt(c,r)&&S.reach&&S.reach.get(key(c,r))&&S.reach.get(key(c,r)).end)tg=null; // empty city: march in and take it
+    if(tg){G.busy=true;S.reach=null;S.targets=[];updateHUD();await doAttack(u,tg);G.busy=false;updateHUD();afterAction(u);tutStep('attack');return}
+    const n=S.reach&&S.reach.get(key(c,r));
+    const redo=S.undo&&S.undo.u===u&&u.moved&&!u.attacked&&!u.attackedOnce;
+    if(redo&&n&&c===S.undo.c&&r===S.undo.r){undoMove();return}
+    if(n&&n.end&&!(c===u.c&&r===u.r)&&!(redo&&unitAt(c,r)&&unitAt(c,r)!==u)){G.busy=true;const R=S.reach;S.reach=null;S.targets=[];
+      if(redo){const U=S.undo;relocate(u,U.c,U.r);u.moved=false;u.beach=U.beach;const p=h2p(U.c,U.r);u.px=p.x;u.py=p.y}
+      const kk=cityAt(c,r),own0=kk&&kk.owner;if(!redo)S.undo={u,c:u.c,r:u.r,beach:u.beach,R};updateHUD();await moveUnit(u,c,r,R);if(kk&&kk.owner!==own0)S.undo=null;G.busy=false;updateHUD();afterAction(u);tutStep('move');return}
+    const o2=unitAt(c,r);
+    if(G.cur===PLAYER&&!G.over&&!(c===u.c&&r===u.r)&&hdist(u,{c,r})<=Math.max(2,UT[u.type].rng)&&!(o2&&o2.f===PLAYER)){toast(whyBlocked(u,c,r));if(!o2||hiddenU(o2))return}
+  }
+  let o=unitAt(c,r);const k=cityAt(c,r);if(hiddenU(o))o=null;
+  if(o){if(o===u&&k&&k.owner===PLAYER){selectCity(k);return}selectUnit(o);return}
+  if(k){selectCity(k);return}
+  if(tiles[r][c].k){S.unit=null;S.city=null;S.reach=null;S.targets=[];showLandPanel(c,r);return}
+  clearSel();
+}
+function afterAction(u){
+  autosave();
+  if(G.over)return;
+  if(!G.units.includes(u)){clearSel();return}
+  selectUnit(u);
+}
+
+// ================= AI =================
+async function aiTurn(f){
+  G.cur=f;startTurn(f);updateHUD();
+  if(aiSpeed===1&&blocOf(f)!==blocOf(PLAYER)&&G.cities.filter(k=>k.owner===f).length>=8)await banner(POWERS[f].name.toUpperCase(),500);
+  aiTech(f);
+  await aiRecruit(f);
+  await aiAir(f);
+  const ord={ftr:3,art:0,rkt:0,at:3,tht:2,bb:1,ca:1,cv:1,dd:1,ss:1,ht:2,lt:3,inf:4,para:4};
+  const list=G.units.filter(u=>u.f===f).sort((a,b)=>ord[a.type]-ord[b.type]);
+  for(const u of list){if(G.over)return;if(!G.units.includes(u))continue;await aiUnit(u)}
+}
+async function endPlayerTurn(){
+  if(inputLocked())return;
+  S.undo=null;
+  if(G.hot){const i=G.hot.indexOf(PLAYER);if(i>=0&&i<G.hot.length-1){clearSel();PLAYER=G.hot[i+1];G.cur=PLAYER;startTurn(PLAYER);G.visDirty=true;tintDirty=true;mapVer++;updateHUD();writeSave(SAVE_AUTO);handover();return}}
+  G.news=[];G.newsLoss={u:0,c:[]};G.busy=true;clearSel();updateHUD();SFX.duck(.45);
+  // allies of the player move first, then the other blocs
+  const order=ACTIVE.filter(p=>p!==PLAYER&&!(G.hot&&G.hot.includes(p))).sort((a,b)=>(blocOf(a)===blocOf(PLAYER)?0:1)-(blocOf(b)===blocOf(PLAYER)?0:1));
+  for(const f of order){if(G.over)return;if(G.alive[f])await aiTurn(f)}
+  if(G.over)return;
+  G.turn++;const pw=G.wx;if(G.hot){PLAYER=G.hot[0];G.visDirty=true;tintDirty=true;mapVer++}const inc=startTurn(PLAYER);G.busy=false;updateHUD();SFX.duck(1);
+  {const SC=SCEN[G.sc||'grand'];if(SC.obj&&G.turn>SC.turn+SC.limit){gameOver(blocOf(PLAYER)!==SC.att,`Time is up: the ${BLOCS[SC.att].name} failed to take ${SC.obj.join(' and ')}.`);return}}
+  if(G.over)return;
+  writeSave(SAVE_AUTO);if(G.wx&&G.wx!==pw){const m=WX_INFO[G.wx][1];setTimeout(()=>toast(m),1300)}
+  SFX.turn();banner(dateOf(G.turn,true),1000);toast(`Income: +${inc.g} gold, +${inc.i} industry, +${inc.t} tech`);
+  tutStep('end');
+  if(G.hot)handover(true);else setTimeout(()=>{if(!G.over&&G.started&&G.cur===PLAYER&&!document.body.classList.contains('inmenu')&&!$('modal').classList.contains('open'))newspaper()},1100);
+}
+function aiTech(f){
+  const F=G.fac[f];
+  for(const k of ['arm','inf','art','air','mob','rkt','hvy','atom']){const lv=F.tl[k]||0,t=TECHS.find(x=>x.k===k);if(lv<t.max&&F.tech>=techCost(k,lv)){F.tech-=techCost(k,lv);F.tl[k]++}}
+}
+function enemyOf(f,o){return o.f!==f}
+async function aiRecruit(f){
+  const F=G.fac[f];
+  const own=G.cities.filter(k=>k.owner===f);
+  const foes=G.units.filter(u=>isEnemy(f,u.f)&&blocOf(u.f)!=='N');
+  // threatened cities first, then the rest in random order
+  const threat=k=>foes.reduce((m,u)=>Math.min(m,hdist(u,k)),99);
+  own.forEach(k=>k._t=threat(k)+Math.random()*3);own.sort((a,b)=>a._t-b._t);
+  if(F.gold>900){const k=own.find(k=>k.tier>=2&&!(k.b&&k.b.fac));if(k)build(k,'fac')}
+  else if(F.gold>600){const k=own.find(k=>k.capital&&k._t<4&&!(k.b&&k.b.fort));if(k)build(k,'fort')}
+  let made=0;const big=own.length>=8;const cap=big?2+Math.floor(G.turn/3):1+Math.floor(G.turn/6);
+  for(const k of own){
+    if(made>=cap||F.gold<140)break;
+    const coastal=nbrs(k.c,k.r).some(n=>tileT(n.c,n.r)==='sea');
+    const r=Math.random();let t;
+    if(k.air&&r<.07&&F.gold>300&&F.ind>150)t='ftr';
+    else if(k.port&&r<.16&&F.gold>300){const q=Math.random();t=F.gold>700&&q<.2?'cv':F.gold>520&&q<.45?'bb':q<.6?'ca':q<.8?'ss':'dd'}
+    else if(F.tl.hvy&&F.gold>560&&F.ind>280&&r<.3)t='tht';
+    else if(F.gold>420&&F.ind>220&&r<.38)t='ht';
+    else if(r<.55)t='lt';else if(r<.75)t=F.tl.rkt&&Math.random()<.45?'rkt':'art';else t=Math.random()<.25?'at':'inf';
+    if(UT[t].req&&!F.tl[UT[t].req])t='ht';
+    if(!(F.gold>=UT[t].cost.g+60&&F.ind>=UT[t].cost.i))t='inf';
+    if(!(F.gold>=UT[t].cost.g+40&&F.ind>=UT[t].cost.i))continue;
+    const sp=spawnHexes(k,t);if(!sp.length)continue;
+    sp.sort((a,b)=>threat(a)-threat(b));
+    let lv=0;for(let L=3;L>0;L--){const c=costOf(t,L);if(F.gold>=c.g*1.8+250&&F.ind>=c.i){lv=L;break}}
+    recruit(f,t,k,sp[0].c,sp[0].r,lv);made++;
+    if(isVisible(k))await asleep(56);
+  }
+}
+async function aiUnit(u){
+  const f=u.f,mobile=canMove(u);
+  const R=mobile?computeReach(u):new Map([[key(u.c,u.r),{c:u.c,r:u.r,cost:0,prev:null,end:true}]]);
+  const ends=[...R.values()].filter(n=>n.end);
+  const naval=UT[u.type].naval;
+  const vis=aiSpeed<3&&isVisible(u);
+  // 1) capture any breached city in reach
+  if(!naval){
+    let cap=null;
+    for(const n of ends){const k=cityAt(n.c,n.r);if(k&&isEnemy(f,k.owner)&&blocOf(k.owner)!=='N'){const s=k.tier*100+(k.capital?150:0)+(blocOf(k.owner)!=='N'?60:0);if(!cap||s>cap.s)cap={n,s}}}
+    if(cap){const v=vis||aiSpeed<3&&isVisible(cap.n);if(v)await asleep(40);await moveUnit(u,cap.n.c,cap.n.r,R,!v);if(v)await asleep(88);return}
+  }
+  // 2) best attack: focus damaged units, low-HP cities
+  let best=null;
+  for(const n of ends){
+    if(!naval&&!embarked(u)&&tileT(n.c,n.r)==='sea')continue;
+    for(const t of targetsFrom(u,n.c,n.r)){
+      if(blocOf(t.u?t.u.f:t.city.owner)==='N')continue;
+      const dist=hdist(n,t),e=estDmg(u,t,dist);let s;
+      if(t.u){
+        const kill=e>=t.u.hp;
+        s=e*(2-t.u.hp/maxHp(t.u))+(kill?60+UT[t.u.type].cost.g/8:0);
+        if(dist===1&&!kill){const ce=counterEst(u,t,1);s-=ce*.6;if(ce>=u.hp*.85)s=-99;else if(e<ce*.6)s-=25}
+        if(blocOf(t.u.f)==='N')s*=.6;
+      }else{
+        const k=t.city;s=e*1.1+(1-k.hp/k.max)*60+k.tier*8+(k.capital?20:0)+(e>=k.hp?45:0);if(blocOf(k.owner)==='N')s*=.7;
+        if(dist===1)s-=counterEst(u,t,1)*.5;
+      }
+      s+=TERR[tileT(n.c,n.r)].def*8-n.cost*.3;
+      if(!best||s>best.s)best={n,t,s};
+    }
+  }
+  if(best&&best.s>3){
+    const v=vis||aiSpeed<3&&isVisible(best.t);
+    if(v)await asleep(44);
+    if(best.n.c!==u.c||best.n.r!==u.r){await moveUnit(u,best.n.c,best.n.r,R,!v);if(v)await asleep(32)}
+    if(!G.units.includes(u)||G.over)return;
+    const still=targetsFrom(u,u.c,u.r).find(t=>t.c===best.t.c&&t.r===best.t.r);
+    if(still&&canAttack(u)){await doAttack(u,still,!v);if(v)await asleep(80)}
+    while(G.units.includes(u)&&!G.over&&!u.attacked){
+      const ts=targetsFrom(u,u.c,u.r);if(!ts.length)break;
+      ts.splice(0,ts.length,...ts.filter(t=>blocOf(t.u?t.u.f:t.city.owner)!=='N'));if(!ts.length)break;
+      ts.sort((a,b)=>(a.u?a.u.hp:a.city.hp)-(b.u?b.u.hp:b.city.hp));
+      await doAttack(u,ts[0],!v);if(v)await asleep(80);
+    }
+    return;
+  }
+  if(!mobile)return;
+  // 2b) badly hurt: fall back to a friendly city to heal
+  if(u.hp<maxHp(u)*.35&&!naval){let home=null,hd=1e9;for(const n of ends){const k=cityAt(n.c,n.r);if(k&&k.owner===f){const d=n.cost;if(d<hd){hd=d;home=n}}}
+    if(home&&(home.c!==u.c||home.r!==u.r)){const v=vis||aiSpeed<3&&isVisible(home);await moveUnit(u,home.c,home.r,R,!v);return}}
+  // 3) hold a threatened own city
+  const here=cityAt(u.c,u.r);
+  if(here&&here.owner===f&&G.units.some(e=>isEnemy(f,e.f)&&blocOf(e.f)!=='N'&&hdist(e,u)<=3))return;
+  // 3b) defend the capital when the enemy is near it
+  let goal=null,gs=1e9;
+  {const cap=G.cities.find(k=>k.owner===f&&k.capital);if(cap&&!naval&&hdist(u,cap)<=8){const thr=G.units.filter(e=>isEnemy(f,e.f)&&blocOf(e.f)!=='N'&&hdist(e,cap)<=4).length,def=G.units.filter(x=>x.f===f&&hdist(x,cap)<=2).length;if(thr>=2&&def<Math.min(4,thr+1)){goal=cap;gs=-1}}}
+  // 4) advance on the most attractive objective (prefer targets other units are already closing in on)
+  if(gs>=0)for(const k of G.cities){if(!isEnemy(f,k.owner)||blocOf(k.owner)==='N')continue;const d=hdist(u,k);if(d>90)continue;
+    const s=d+k.hp/k.max*3+(blocOf(k.owner)==='N'?6:0)-(k.capital?1.5:0)-(k.oil?1.5:0)-(G._aiFocus&&G._aiFocus[f]===k?2.5:0);if(s<gs){gs=s;goal=k}}
+  if(gs>=0)for(const e of G.units){if(!isEnemy(f,e.f)||blocOf(e.f)==='N')continue;const d=hdist(u,e);if(d>90)continue;const s=d+2;if(s<gs){gs=s;goal=e}}
+  if(goal&&goal.tier){G._aiFocus=G._aiFocus||{};G._aiFocus[f]=goal}
+  if(!goal)return;
+  const gl=tiles[goal.r]&&LANDID[goal.r][goal.c],overseas=!naval&&gl!==LANDID[u.r][u.c]&&tileT(u.c,u.r)!=='sea'||embarked(u);
+  let pick=null,ps=1e9;
+  for(const n of ends){
+    let s=hdist(n,goal)*10+n.cost*.2-TERR[tileT(n.c,n.r)].def*3;
+    if(!naval&&!UT[u.type].air&&tileT(n.c,n.r)==='sea')s+=overseas?1:12;
+    if(s<ps){ps=s;pick=n}
+  }
+  if(pick&&(pick.c!==u.c||pick.r!==u.r)){const v=vis||aiSpeed<3&&isVisible(pick);await moveUnit(u,pick.c,pick.r,R,!v);if(v)await asleep(36)}
+  if(!G.units.includes(u)||G.over)return;
+  if(canAttack(u)){
+    const ts=targetsFrom(u,u.c,u.r).filter(t=>blocOf(t.u?t.u.f:t.city.owner)!=='N');
+    if(ts.length){ts.sort((a,b)=>estDmg(u,b,hdist(u,b))-estDmg(u,a,hdist(u,a)));const v=vis;await doAttack(u,ts[0],!v);if(v)await asleep(80)}
+  }
+}
+
+// ================= SAVE / LOAD =================
+const SAVE_AUTO='ironfront-auto',SAVE_MAN='ironfront-save',SLOTS=[SAVE_MAN,'ironfront-save2','ironfront-save3'];
+let storeOK=true;try{localStorage.setItem('ironfront-test','1');localStorage.removeItem('ironfront-test')}catch(e){storeOK=false}
+function snapshot(){
+  return{v:1,at:Date.now(),player:PLAYER,turn:G.turn,nid:G.nid,alive:G.alive,fac:G.fac,
+    cities:G.cities.map(k=>[k.owner,k.hp,k.rec,k.air?1:0,k.sortie||0,k.b?Object.keys(k.b).join(','):'',k.reconT||0]),
+    units:G.units.map(u=>[u.id,u.type,u.f,u.c,u.r,u.k,u.hp,u.moved?1:0,u.attacked?1:0,u.blitz?1:0,u.attackedOnce?1:0,u.gen,u.lv||0,u.xp||0,u.oos?1:0,u.beach==null?-99:u.beach]),
+    gens:Object.fromEntries(Object.entries(G.gens).filter(([p,l])=>l.length).map(([p,l])=>[p,l.map(g=>[g.unit,g.fallen?1:0,g.xp||0,g.rank])])),
+    diff:G.diff,joined:G.joined,init:G.init,hot:G.hot||null,sc:G.sc,fog:G.fog,stats:G.stats,log:G.log,dormant:G.dormant,bloc:G.bloc,recon:G.recon||[]};
+}
+function restore(d){
+  if(!d||d.v!==1||!POWERS[d.player])throw new Error('bad save');
+  newGame(d.player,d.sc);
+  G.turn=d.turn;G.wx=seasonOf(G.turn);G.diff=d.diff||'normal';G.joined=d.joined||{};if(d.init)G.init=d.init;G.hot=d.hot||null;
+  if(d.sc){G.fog=!!d.fog;G.stats=d.stats||{};G.log=d.log||[];G.dormant=d.dormant||{};G.bloc=d.bloc||{};G.recon=d.recon||[]}else{G.fog=false;G.dormant={};G.bloc={}}G.nid=d.nid;G.alive=d.alive;G.fac=d.fac;
+  d.cities.forEach((x,i)=>{const k=G.cities[i];if(k){k.owner=x[0];k.hp=x[1];k.rec=x[2];if(x.length>3){k.air=!!x[3];k.sortie=x[4]}if(x.length>5){k.b=null;if(x[5]){k.b={};for(const b of x[5].split(','))k.b[b]=1}k.reconT=x[6]||0;k.max=cityMax(k)}}});
+  for(const p in G.fac)for(const t of TECHS)G.fac[p].tl[t.k]=G.fac[p].tl[t.k]||0;
+  occ.clear();G.units=[];
+  for(const x of d.units){const u=addUnit(x[1],x[2],x[3],x[4],x[5]);u.id=x[0];u.hp=x[6];u.moved=!!x[7];u.attacked=!!x[8];u.blitz=!!x[9];u.attackedOnce=!!x[10];u.gen=x[11]||null;u.lv=x[12]||0;u.xp=x[13]||0;u.oos=!!x[14];if(x[15]!=null&&x[15]>-99)u.beach=x[15]}
+  for(const p in d.gens){const l=G.gens[p];if(!l)continue;d.gens[p].forEach((x,i)=>{const g=l[i];if(!g)return;g.unit=x[0];g.fallen=!!x[1];if(x[3]&&x[3]!==g.rank){const n=makeGeneral(p,i,[g.name,x[3],g.br,g.skill]);for(const k of['rank','hp','atk','crit','mov','ranged','iron','def','naval','desc'])g[k]=n[k]}g.xp=x[2]||0})}
+  G.cur=PLAYER;G.started=true;G.busy=false;G.visDirty=true;tintDirty=true;mapVer++;fitCamera();updateHUD();
+}
+function writeSave(slot){if(!storeOK||!G||!G.started||G.over||G.cur!==PLAYER)return false;try{localStorage.setItem(slot,JSON.stringify(snapshot()));return true}catch(e){return false}}
+function readSave(slot){if(!storeOK)return null;try{const t=localStorage.getItem(slot);return t?JSON.parse(t):null}catch(e){return null}}
+let autoT=0;function autosave(){clearTimeout(autoT);autoT=setTimeout(()=>writeSave(SAVE_AUTO),250)}
+function saveCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(snapshot()))))}
+function fromCode(t){return JSON.parse(decodeURIComponent(escape(atob(t.trim()))))}
+function savedLabel(d){const P=POWERS[d.player];if(d.sc&&d.sc!=='grand')return`${P?P.name:d.player} · ${SCEN[d.sc].name} · ${dateOf(d.turn)}`;const t=new Date(d.at);return`${P?P.name:d.player} · ${dateOf(d.turn)} · ${t.toLocaleDateString(undefined,{day:'numeric',month:'short'})} ${t.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}`}
+function saveModal(){
+  const man=readSave(SAVE_MAN),auto=readSave(SAVE_AUTO);
+  openModal(`<h2>SAVE GAME</h2>
+  ${storeOK?`<p>The game <b>autosaves</b> after every move and at the start of each turn. You can also keep a manual save — it stays until you overwrite it.</p>
+  <div class="li"><div class="t"><b>Autosave</b><div class="c">${auto?savedLabel(auto):'None yet'}</div></div></div>
+  ${SLOTS.map((sl,i)=>{const d=readSave(sl);return`<div class="li"><div class="t"><b>Slot ${i+1}</b><div class="c" id="sl${i}">${d?savedLabel(d)+' · '+new Date(d.at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Empty'}</div></div><button data-slot="${i}">${d?'Overwrite':'Save here'}</button></div>`}).join('')}`
+  :`<p>This browser isn't letting the page store data, so autosave is off here. Use a save code instead.</p>`}
+  <h4>Save code</h4><p class="c" style="color:var(--dim);font-size:13px">Saves live in this browser on this device. To back a game up or carry it to another device, copy the code and keep it somewhere safe; paste it on the main menu to load.</p>
+  <div class="row"><button id="copyCode">Copy save code</button></div>
+  <textarea id="codeBox" readonly style="width:100%;height:70px;margin-top:8px;font:12px monospace;background:#1c1e17;color:#cfc8a8;border:1px solid #565a3f;border-radius:6px;padding:6px;display:none"></textarea>
+  <div class="row"><button data-close>Back to the map</button></div>`);
+  document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const i=+b.dataset.slot;if(writeSave(SLOTS[i])){$('sl'+i).textContent=savedLabel(readSave(SLOTS[i]))+' · just now';b.textContent='Overwrite';toast(`Saved to slot ${i+1}`)}else toast('Could not save here')});
+  $('copyCode').onclick=async()=>{const code=saveCode(),box=$('codeBox');box.value=code;box.style.display='block';
+    try{await navigator.clipboard.writeText(code);toast('Save code copied')}catch(e){box.select();toast('Select the code above and copy it')}};
+}
+function loadCodeModal(){
+  openModal(`<h2>LOAD FROM CODE</h2><p>Paste a save code you copied earlier.</p>
+  <textarea id="codeIn" style="width:100%;height:110px;font:12px monospace;background:#1c1e17;color:#ece6cb;border:1px solid #565a3f;border-radius:6px;padding:6px;font-size:16px"></textarea>
+  <p id="codeErr" style="color:#ff8a70;display:none">That code couldn't be read — check it was copied in full.</p>
+  <div class="row"><button data-close>Cancel</button><button class="pri" id="codeGo">Load game</button></div>`);
+  $('codeGo').onclick=()=>{try{const d=fromCode($('codeIn').value);closeModal();startFromSave(d)}catch(e){$('codeErr').style.display='block'}};
+}
+function startFromSave(d){$('menu').classList.remove('open');document.body.classList.remove('inmenu');restore(d);writeSave(SAVE_AUTO);toast(`Loaded: ${savedLabel(d)}`);banner(dateOf(G.turn,true),1000)}
+
+// ================= UI =================
+const $=id=>document.getElementById(id);
+function updateHUD(){
+  if(!G)return;const F=G.fac[PLAYER];
+  $('hTurn').textContent=G.turn;SFX.nation(G.started&&!G.edit?STYLE_OF(PLAYER):null);{const SC=SCEN[G.sc||'grand'];let t=G.wx?WX_INFO[G.wx][0]:'';if(SC.obj){const held=SC.obj.filter(n=>{const k=G.cities.find(c=>c.name===n);return k&&blocOf(k.owner)===SC.att}).length;t=`OBJ ${held}/${SC.obj.length} · ${Math.max(0,SC.turn+SC.limit-G.turn)} LEFT`+(t?' · '+t:'')}$('hObj').textContent=t;$('hObj').style.display=t?'':'none'}$('hDate').textContent=dateOf(G.turn);$('hGold').textContent=F.gold;$('hInd').textContent=F.ind;$('hTech').textContent=F.tech;
+  {const o=F.oil==null?120:F.oil,ho=$('hOil');ho.textContent=o;ho.style.color=o<0?'#ff7a6a':'';ho.parentNode.title=`Oil: ${o} (${(F.oilNet??0)>=0?'+':''}${F.oilNet??0}/turn). Tanks, ships and planes burn oil; out of oil = −2 movement.`}
+  const fg=$('facFlag').getContext('2d');fg.clearRect(0,0,60,40);fg.drawImage(flagSprite(PLAYER),0,0,60,40);
+  const n=$('aiNote');if(G.cur!==PLAYER&&!G.over&&G.started){n.textContent=POWERS[G.cur].name.toUpperCase()+' IS MOVING…';n.classList.add('on')}else n.classList.remove('on');
+  const lock=G.busy||G.over||G.cur!==PLAYER;
+  ['bEnd','bTech','bGen','bNext'].forEach(id=>$(id).disabled=lock);
+  $('bUndo').classList.toggle('on',!!S.undo&&!lock&&G.units.includes(S.undo.u)&&!S.undo.u.attacked&&!S.undo.u.attackedOnce);
+}
+const MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],MONTHS_LONG=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+function dateOf(t,long){const m=8+t-1,y=1939+Math.floor(m/12);return(long?MONTHS_LONG:MONTHS)[m%12]+' '+y}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+let bannerT;function banner(txt,ms){const b=$('banner');b.textContent=txt;b.classList.add('on');clearTimeout(bannerT);return new Promise(r=>{bannerT=setTimeout(()=>{b.classList.remove('on');r()},ms)})}
+function closeDrawer(){$('drawer').classList.remove('open');document.body.classList.remove('dr')}
+function openDrawer(html){const d=$('drawer');d.innerHTML=html;d.classList.add('open');document.body.classList.add('dr');paintIcons(d);paintFlags(d);paintPortraits(d);const x=d.querySelector('.x');if(x)x.onclick=clearSel}
+function hpBar(h,m){const p=Math.max(0,h/m);return`<span class="hpb"><i style="width:${p*100}%;background:${p>.6?'#7cc46a':p>.3?'#e0b43c':'#d9573f'}"></i></span>`}
+function moraleCol(m){return{High:'#7cc46a',Normal:'#cfc8a6',Low:'#e0a03c',Chaos:'#ff5a4a'}[m]}
+function facTag(f){return`<span class="tag" style="background:${fcol(f)}">${POWERS[f].name.toUpperCase()}</span><span class="tag" style="background:${BLOCS[blocOf(f)].col}">${BLOCS[blocOf(f)].name.toUpperCase()}</span>`}
+function reinforceInfo(u){if(u.f!==PLAYER||G.cur!==PLAYER||u.hp>=maxHp(u)||u.moved||u.attacked)return null;
+  const near=G.cities.some(k=>k.owner===PLAYER&&hdist(k,u)<=1);if(!near)return null;
+  const miss=maxHp(u)-u.hp;return{cost:Math.max(10,Math.round(UT[u.type].cost.g*.6*miss/maxHp(u))),miss}}
+function showUnitPanel(u){
+  const T=UT[u.type],m=morale(u),g=genOf(u),mine=u.f===PLAYER&&G.cur===PLAYER;
+  const ti=tileT(u.c,u.r),k=cityAt(u.c,u.r);
+  const status=u.f!==PLAYER?'':u.attacked?'Done':u.moved?(S.undo&&S.undo.u===u&&!u.attackedOnce?'Moved — tap a blue hex to change the move, or attack':canAttack(u)?'Moved — can still attack':'Done'):u.blitz?'Blitz attack ready':'Ready';
+  let gh='';
+  if(u.f===PLAYER){
+    if(g)gh=`<div class="genrow"><canvas data-portrait="${u.f}|${g.id}" width="104" height="104" style="width:52px;height:52px"></canvas><div><b style="color:#ffd85a">${g.title} ${g.name}</b> <span class="pips">${'★'.repeat(g.rank)}</span><div class="note" style="margin:2px 0 0">${BRANCH[g.br]} · <i>${g.skill}:</i> ${g.desc}</div></div></div>`;
+    else{
+      const free=G.gens[PLAYER].filter(x=>!x.unit&&!x.fallen&&fitsGeneral(x,u));
+      const poor=free.length&&free.every(x=>G.fac[PLAYER].gold<x.cost);
+      gh=free.length?`<div class="note" style="margin-bottom:4px">Assign a general:</div><div class="row">${free.map(x=>`<button class="card" data-gen="${x.id}" ${G.fac[PLAYER].gold<x.cost||!mine?'disabled':''}><canvas data-portrait="${PLAYER}|${x.id}" width="88" height="88" style="width:44px;height:44px"></canvas><span class="t">${x.title} ${x.name} <span class="pips">${'★'.repeat(x.rank)}</span><span class="c">${x.skill} — ${x.desc}</span></span></button>`).join('')}</div>`:`<div class="note">${UT[u.type].naval?'No admirals available for this warship.':'No generals available — all are already in command.'}</div>`;
+    }
+  }else if(g)gh=`<div class="genrow"><canvas data-portrait="${u.f}|${g.id}" width="104" height="104" style="width:52px;height:52px"></canvas><div>Led by <b>${g.title} ${g.name}</b> <span class="pips">${'★'.repeat(g.rank)}</span><div class="note" style="margin:2px 0 0">${g.skill}: ${g.desc}</div></div></div>`;
+  openDrawer(`<div class="dh"><canvas data-icon="${u.type}" data-f="${u.f}" width="64" height="40"></canvas><h3>${u.lv?GRADES[u.lv].name+' ':''}${utName(u.type,u.f)}</h3>${u.lv?`<span class="chev" style="color:#f0c850">${'︽'.repeat(GRADES[u.lv].chev)}</span>`:''}${facTag(u.f)}${embarked(u)?'<span class="tag" style="background:#3c5966">EMBARKED</span>':''}${u.oos?'<span class="tag" style="background:#a0561c">NO SUPPLY</span>':''}<button class="x">Close</button></div>
+  <div class="grid"><span>HP <b>${Math.max(0,u.hp)}/${maxHp(u)}</b> ${hpBar(u.hp,maxHp(u))}</span><span>Morale <b style="color:${moraleCol(m)}">${m}</b></span>${status?`<span>Status <b>${status}</b></span>`:''}${u.f!==PLAYER?`<span><b style="color:${isEnemy(PLAYER,u.f)?'#ff8a70':'#8fd08f'}">${isEnemy(PLAYER,u.f)?'Hostile':'Allied'}</b></span>`:''}</div>
+  <div class="grid"><span>ATK <b>${Math.round(unitAtk(u))}</b></span><span>DEF <b>${Math.round(unitDef(u))}</b></span><span>MOV <b>${movOf(u)}</b></span><span>RNG <b>${T.rng}</b></span><span>Terrain <b>${TERR[ti].name}${TERR[ti].def?` (+${Math.round(TERR[ti].def*100)}% def)`:''}${wxAt(u.c,u.r)==='snow'?' · snow':wxAt(u.c,u.r)==='rain'?' · monsoon':''}</b></span><span>Honours <b style="color:#ffd85a">${'🎖'.repeat(Math.min(5,u.xp||0))||'—'}</b>${(u.lv||0)<3?` <span class="c">${u.xp||0}/${XP_AT[u.lv||0]} to promotion</span>`:''}</span></div>
+  <div class="note">${T.note}${u.oos?' <b style="color:#ffb050">Cut off from supply: −20% attack and loses strength every turn until it reaches friendly territory.</b>':''}</div>${gh}
+  ${mine&&S.undo&&S.undo.u===u&&!u.attacked&&!u.attackedOnce?`<div class="row" style="margin-top:8px"><button id="undoP">↶ Undo this move</button></div>`:''}
+  ${(()=>{const ri=mine&&reinforceInfo(u);return ri?`<div class="row" style="margin-top:8px"><button id="reinf" ${G.fac[PLAYER].gold>=ri.cost?'':'disabled'}>Reinforce to full strength · ${ri.cost} gold</button></div><div class="note" style="margin-top:2px">Uses this unit's turn. Units next to or in your cities can be reinforced; units that rest for a turn recover 10%.</div>`:''})()}
+  ${mine&&k&&k.owner===PLAYER?`<div class="row" style="margin-top:8px"><button id="openCity">Open ${k.name}</button></div>`:''}`);
+  const up=$('undoP');if(up)up.onclick=()=>undoMove();
+  const rb=$('reinf');if(rb)rb.onclick=()=>{const ri=reinforceInfo(u);if(!ri)return;G.fac[PLAYER].gold-=ri.cost;u.hp=maxHp(u);u.moved=u.attacked=true;S.undo=null;floatText(u.c,u.r,'REINFORCED +'+ri.miss,'#8fe08f');SFX.deploy();updateHUD();autosave();selectUnit(u)};
+  document.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>{const x=G.gens[PLAYER].find(q=>q.id===b.dataset.gen);assignGen(u,x);selectUnit(u)});
+  const oc=$('openCity');if(oc)oc.onclick=()=>selectCity(k);
+}
+function recCards(k,types,gl,used){return`<div class="row">${types.map(t=>{
+  const c=costOf(t,gl,k),sp=spawnHexes(k,t),req=UT[t].req,lock=req&&!G.fac[PLAYER].tl[req],ok=!lock&&!used&&canAfford(PLAYER,t,gl,k)&&sp.length;
+  return`<button class="card" data-rec="${t}" ${ok?'':'disabled'} title="${UT[t].note}" style="${S.rtype===t&&S.mode==='recruit'?'border-color:#e0c060':''}"><canvas data-icon="${t}" data-f="${PLAYER}" width="56" height="35"></canvas><span class="t">${utName(t,PLAYER)}<span class="c">${lock?'🔒 research '+TECHS.find(x=>x.k===req).name:`${c.g} gold · ${c.i} ind${!sp.length?(UT[t].naval?' · no free water':' · no space'):''}`}</span></span></button>`}).join('')}</div>`}
+function bldHtml(k){const F=G.fac[PLAYER];
+  return`<div class="yard"><b>⚒ Buildings</b><span class="c"> — permanent upgrades for ${k.name}</span></div><div class="row">${Object.entries(BUILD).map(([b,B])=>{const has=k.b&&k.b[b],ok=!has&&F.gold>=B.cost.g&&F.ind>=B.cost.i;
+    return`<button class="card" data-bld="${b}" ${ok?'':'disabled'} style="${has?'border-color:#7cc46a':''}"><span class="t">${has?'✓ ':''}${B.name}<span class="c">${has?'Built — ':`${B.cost.g} gold · ${B.cost.i} ind — `}${B.desc}</span></span></button>`}).join('')}</div>`}
+function airHtml(k){
+  if(!k.air){const F=G.fac[PLAYER],ok=F.gold>=AIRFIELD_COST.g&&F.ind>=AIRFIELD_COST.i;
+    return`<div class="yard"><b>✈︎ No airfield</b><span class="c"> — build one to launch air strikes, bombing raids and paratroopers</span></div><div class="row"><button id="bAir" ${ok?'':'disabled'}>Build airfield · ${AIRFIELD_COST.g} gold · ${AIRFIELD_COST.i} ind</button></div>`}
+  const flown=k.sortie===G.turn,F0=G.fac[PLAYER],gl=S.grade||0,usedR=k.rec===G.turn;
+  return`<div class="yard"><b>✈︎ Airfield</b><span class="c"> — ${flown?'aircraft have flown this turn':'one sortie per turn'}${G.fog?' · recon flights are extra':''}</span></div>${recCards(k,['ftr'],gl,usedR)}<div class="row">${AIR_ORDER.filter(m=>(m!=='recon'||G.fog)&&(m!=='nuke'||F0.tl.atom)).map(m=>{const A=AIR[m],used=m==='recon'?k.reconT===G.turn:flown,n=used?0:airTargets(k,m,PLAYER).length,F=G.fac[PLAYER],ok=n&&F.gold>=A.cost.g&&F.ind>=A.cost.i;
+    return`<button class="card" data-air="${m}" ${ok?'':'disabled'} title="${A.note}" style="${S.mode==='air'&&S.air&&S.air.m===m?'border-color:#e0c060':''}"><canvas data-icon="${A.sp}" data-f="${PLAYER}" width="56" height="35"></canvas><span class="t">${A.name}<span class="c">${A.cost.g} gold · ${A.cost.i} ind · range ${airRange(PLAYER,m)}${!used&&!n?' · no targets':''}</span></span></button>`}).join('')}</div>`}
+function showCityPanel(k){
+  const own=k.owner===PLAYER&&G.cur===PLAYER&&!G.busy,inc=INCOME[k.tier],C=COUNTRY[k.k];
+  const used=k.rec===G.turn;
+  let rec='';
+  if(own){
+    const gl=S.grade||0,GD=GRADES[gl];
+    rec=`<div class="note" style="margin-bottom:6px">${S.mode==='air'?`Tap a highlighted hex to send the ${AIR[S.air.m].name.toLowerCase()}, or tap elsewhere to cancel.`:used?'This city has already deployed a unit this turn.':S.mode==='recruit'?'Tap a green hex to deploy, or tap elsewhere to cancel.':'Recruit (one unit per city per turn). Invest more gold for a stronger unit:'}</div>
+    <div class="grades">${GRADES.map((g,i)=>`<button class="gr${i===gl?' on':''}" data-grade="${i}"><span class="chev">${'︽'.repeat(g.chev)||'—'}</span><b>${g.name}</b><small>${i?`+${Math.round((g.mul-1)*100)}% gold`:'base cost'}</small></button>`).join('')}</div>
+    ${gl?`<div class="note" style="margin:0 0 6px">${GD.name}: +${Math.round((GD.hp-1)*100)}% HP, +${Math.round((GD.atk-1)*100)}% attack, +${Math.round((GD.def-1)*100)}% defence.</div>`:''}
+    ${recCards(k,TYPE_ORDER,gl,used)}
+    ${airHtml(k)}
+    ${bldHtml(k)}
+    ${k.port?`<div class="yard"><b>⚓ Shipyard</b><span class="c"> — ships launch onto the sea beside ${k.name}</span></div>${recCards(k,NAVAL_ORDER,gl,used)}`:'<div class="note">Not a port — only coastal cities can build ships.</div>'}`;
+  }
+  const occd=TERR2POW[k.k]!==k.owner;
+  openDrawer(`<div class="dh"><canvas data-flag="${k.owner}" width="36" height="24"></canvas><h3>${k.capital?'★ ':''}${k.name}</h3>${facTag(k.owner)}<span class="note" style="margin:0">${C.name}${k.rg!==k.k?' · '+COUNTRY[k.rg].name:''}${k.capital?' — capital':''}${k.port?' · ⚓ port':''}${k.air?' · ✈︎ airfield':''}${k.oil?' · ⛽︎ oil field (+12 oil)':''}${occd?' (occupied)':''}</span><button class="x">Close</button></div>
+  <div class="grid"><span>HP <b>${k.hp}/${k.max}</b> ${hpBar(k.hp,k.max)}</span><span>Level <b class="pips">${'■'.repeat(k.tier)}</b></span>${k.b?`<span>Buildings <b>${Object.keys(k.b).map(b=>BUILD[b].name).join(', ')}</b></span>`:''}<span>Yield <b>+${inc.g}</b> gold <b>+${inc.i}</b> ind <b>+${inc.t}</b> tech</span></div>
+  ${isEnemy(PLAYER,k.owner)?`<div class="note">Reduce this city to 0 HP, then move a land unit onto it to capture it. Cities return fire on adjacent attackers.${k.capital?` Taking a capital makes ${C.name} surrender: its other cities on the same landmass fall too.`:''}</div>`:k.owner!==PLAYER?'<div class="note">An allied city.</div>':''}${rec}`);
+  document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{S.mode='recruit';S.rtype=b.dataset.rec;S.spawns=spawnHexes(k,S.rtype);showCityPanel(k)});
+  document.querySelectorAll('[data-air]').forEach(b=>b.onclick=()=>{const m=b.dataset.air,T=airTargets(k,m,PLAYER);S.mode='air';S.air={k,m};S.airT=T;S.targets=m==='para'||m==='recon'?[]:T;S.spawns=m==='para'||m==='recon'?T:[];showCityPanel(k)});
+  const ba=$('bAir');if(ba)ba.onclick=()=>{buildAirfield(k);showCityPanel(k)};
+  document.querySelectorAll('[data-bld]').forEach(b=>b.onclick=()=>{build(k,b.dataset.bld);showCityPanel(k)});
+  document.querySelectorAll('[data-grade]').forEach(b=>b.onclick=()=>{S.grade=+b.dataset.grade;if(S.mode==='recruit'&&!canAfford(PLAYER,S.rtype,S.grade,k)){S.mode=null;S.spawns=[]}showCityPanel(k)});
+}
+function showLandPanel(c,r){
+  const t=tiles[r][c],C=COUNTRY[t.k],ctl=controller(c,r)||TERR2POW[t.k],T=TERR[t.t];
+  const cities=G.cities.filter(k=>k.rg===t.rg);
+  openDrawer(`<div class="dh"><canvas data-flag="${t.k}" width="36" height="24"></canvas><h3>${C.name}</h3>${t.rg!==t.k?`<span class="note" style="margin:0">${COUNTRY[t.rg].name}</span>`:''}${facTag(ctl)}${TERR2POW[t.k]!==ctl?`<span class="note" style="margin:0">originally ${POWERS[TERR2POW[t.k]].name}</span>`:''}<button class="x">Close</button></div>
+  <div class="grid"><span>Terrain <b>${T.name}${T.def?` (+${Math.round(T.def*100)}% def)`:''}</b></span><span>Cities <b>${cities.length}</b></span></div>
+  <div class="chips">${cities.map(k=>`<span class="chip${k.capital?' cap':''}" style="border-left:4px solid ${fcol(k.owner)}">${k.capital?'★ ':''}${k.name}</span>`).join('')||'<span class="note">No cities.</span>'}</div>`);
+}
+function openModal(html){$('mbox').innerHTML=html;$('modal').classList.add('open');paintFlags($('mbox'));if(G)paintPortraits($('mbox'));const c=$('mbox').querySelector('[data-close]');if(c)c.onclick=closeModal}
+function closeModal(){$('modal').classList.remove('open')}
+$('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!G.over&&G.started&&!$('modal').dataset.lock)closeModal()});
+function techModal(){
+  const F=G.fac[PLAYER];
+  openModal(`<h2>RESEARCH</h2><p>Tech points available: <b style="color:#7fc8cc">${F.tech}</b></p>${TECHS.map(t=>{const lv=F.tl[t.k],c=techCost(t.k,lv),max=lv>=t.max;
+    return`<div class="li"><div class="t"><b>${t.name}</b> <span class="pips">${'■'.repeat(lv)}${'□'.repeat(t.max-lv)}</span><div class="c">${t.desc}</div></div><button data-t="${t.k}" ${max||F.tech<c?'disabled':''}>${max?'Max':c+' tech'}</button></div>`}).join('')}
+    <div class="row" style="margin-top:10px"><button data-close>Close</button></div>`);
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;F.tech-=techCost(k,F.tl[k]);F.tl[k]++;SFX.research();updateHUD();autosave();toast(TECHS.find(t=>t.k===k).name+' upgraded');if(S.unit)selectUnit(S.unit);techModal()});
+}
+function genModal(){
+  const F=G.fac[PLAYER],my=G.cur===PLAYER&&!G.busy;
+  openModal(`<h2>HIGH COMMAND</h2><p>Tap <b>Appoint</b>, then tap one of your units on the map (they light up gold). Appointing is free. Rank (★) sets the size of the bonus; the branch sets its kind. Admirals command warships only.</p>${G.gens[PLAYER].map(g=>{const u=g.unit&&G.units.find(x=>x.id===g.unit);
+    const any=G.units.some(x=>x.f===PLAYER&&!x.gen&&fitsGeneral(g,x));
+    const why=g.fallen?'Fallen in battle':u?'Leading '+(u.lv?GRADES[u.lv].name+' ':'')+UT[u.type].name:!any?(g.br==='nav'?'No free warship':'No free unit'):'';
+    const btn=u?`<button data-find="${g.id}">Find</button>`:(!g.fallen?`<button class="pri" data-app="${g.id}" ${!my||F.gold<g.cost||!any?'disabled':''}>Appoint</button>`:'');
+    return`<div class="li"><canvas data-portrait="${PLAYER}|${g.id}" width="112" height="112" style="width:56px;height:56px;flex:none"></canvas><div class="t"><b>${g.title} ${g.name}</b> <span class="pips">${'★'.repeat(g.rank)}</span><div class="c">${BRANCH[g.br]} · ${g.skill}: ${g.desc} · +${Math.round((g.hp-1)*100)}% HP, +${Math.round((g.atk-1)*100)}% ATK</div>${why?`<div class="c" style="color:#e8c070">${why}</div>`:''}</div>${btn}</div>`}).join('')}
+    <div class="row" style="margin-top:10px"><button data-close>Close</button></div>`);
+  document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>{
+    const g=G.gens[PLAYER].find(x=>x.id===b.dataset.app);closeModal();
+    if(S.unit&&S.unit.f===PLAYER&&!S.unit.gen&&fitsGeneral(g,S.unit)){const u=S.unit;assignGen(u,g);selectUnit(u);return}
+    clearSel();S.appoint=g.id;toast(`Tap one of your ${g.br==='nav'?'warships':'units'} to appoint ${g.title} ${g.name} — tap empty ground to cancel`);});
+  document.querySelectorAll('[data-find]').forEach(b=>b.onclick=()=>{const g=G.gens[PLAYER].find(x=>x.id===b.dataset.find),u=G.units.find(x=>x.id===g.unit);closeModal();if(u){centerOn(u.px,u.py,true);selectUnit(u)}});
+}
+function worldModal(){
+  const my=G.cur===PLAYER&&!G.busy&&!G.over,F=G.fac[PLAYER];
+  const dip=P=>{const p=P.code;if(p===PLAYER)return'';
+    if(G.dormant&&G.dormant[p]){if(p==='MON')return'';const ally=blocOf(p)===blocOf(PLAYER)||p==='SOV'&&blocOf(PLAYER)==='A';
+      return`<div class="c" style="color:#9fc0e0">At peace — enters the war ${dateOf(G.dormant[p])}</div><div class="row" style="margin-top:4px">${ally?`<button data-invite="${p}" ${my&&F.gold>=500?'':'disabled'}>Bring into the war · 500 gold</button>`:''}<button data-war="${p}" ${my?'':'disabled'}>Declare war</button></div>`}
+    if(blocOf(p)==='N'){const cs=G.cities.filter(k=>k.owner===p);if(!cs.length)return'';const cost=100+40*cs.reduce((a,k)=>a+k.tier,0);
+      return`<div class="row" style="margin-top:4px"><button data-win="${p}" data-cost="${cost}" ${my&&F.gold>=cost?'':'disabled'}>Win over · ${cost} gold</button><span class="c" style="align-self:center">Its ${cs.length} cit${cs.length>1?'ies':'y'} and army join you</span></div>`}
+    return''};
+  const sect=b=>{const ps=Object.values(POWERS).filter(P=>blocOf(P.code)===b&&G.cities.some(c=>c.k&&POWERS[TERR2POW[c.k]]===P));
+    const held=G.cities.filter(c=>blocOf(c.owner)===b).length;
+    return`<h4><i style="background:${BLOCS[b].col}"></i>${BLOCS[b].name}${b===blocOf(PLAYER)?' (your side)':''}<span class="c" style="font-weight:500;color:var(--dim)">— ${held} cities</span></h4>
+    ${ps.map(P=>{const cs=G.cities.filter(c=>TERR2POW[c.k]===P.code);const gone=blocOf(P.code)!=='N'&&G.alive[P.code]===false;
+      return`<div class="li"><canvas data-flag="${P.code}" width="36" height="24"></canvas><div class="t"><b>${P.name}</b>${P.code===PLAYER?' <span class="tag" style="background:#8c6f1d">YOU</span>':''}${gone?' <span class="c">— knocked out</span>':''}<div class="chips" style="margin-top:4px">${cs.map(c=>`<span class="chip${c.capital?' cap':''}${c.owner!==P.code?' lost':''}" title="${POWERS[c.owner].name}" style="border-left:4px solid ${fcol(c.owner)}">${c.capital?'★ ':''}${c.name}</span>`).join('')}</div>${dip(P)}</div></div>`}).join('')}`};
+  openModal(`<h2>NATIONS OF THE WORLD</h2><p>Every nation is its own player: you command ${POWERS[PLAYER].name}; everyone else is run by the AI. Nations in the same bloc are allies; neutral nations can be invaded by anyone. Each city's stripe shows who holds it now. Take a nation's ★ capital and its other cities on the same landmass surrender too. <b>Diplomacy:</b> win neutral nations over with gold, bring sleeping giants into the war early, or declare war on them.</p>${['A','X','S','N'].map(sect).join('')}<div class="row" style="margin-top:12px"><button data-close>Close</button></div>`);
+  document.querySelectorAll('[data-war]').forEach(b=>b.onclick=()=>{const p=b.dataset.war;wakePower(p,PLAYER);if(p==='SOV')wakePower('MON',PLAYER);updateHUD();autosave();worldModal()});
+  document.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>{const p=b.dataset.invite;F.gold-=500;const P=POWERS[p];logEv(`${P.name} joins the ${BLOCS[blocOf(PLAYER)].name} after talks with ${POWERS[PLAYER].name}`,'#9be07c');
+    if(p==='SOV'){G.bloc.SOV=G.bloc.MON=blocOf(PLAYER)}wakePower(p,null);if(p==='SOV')wakePower('MON',null);updateHUD();autosave();worldModal()});
+  document.querySelectorAll('[data-win]').forEach(b=>b.onclick=()=>{const p=b.dataset.win;F.gold-=+b.dataset.cost;
+    for(const k of G.cities)if(k.owner===p)k.owner=PLAYER;for(const u of G.units)if(u.f===p)u.f=PLAYER;
+    tintDirty=true;mapVer++;G.visDirty=true;logEv(`${POWERS[p].name} joins ${POWERS[PLAYER].name}`,'#9be07c');SFX.capture();toast(`${POWERS[p].name} has joined your side!`);updateHUD();autosave();worldModal()});
+}
+function helpModal(){
+  const me=POWERS[PLAYER],b=blocOf(PLAYER);
+  const friends=ACTIVE.filter(p=>p!==PLAYER&&blocOf(p)===b).map(p=>POWERS[p].name);
+  const foes=['A','X','S'].filter(x=>x!==b).map(x=>`the <b style="color:${lighten(BLOCS[x].col,.3)}">${BLOCS[x].name}</b> (${ACTIVE.filter(p=>blocOf(p)===x).map(p=>POWERS[p].name).join(', ')})`);
+  openModal(`<h2>FIELD MANUAL</h2>
+  <p>You command <b>${me.name}</b> of the <b style="color:${lighten(BLOCS[b].col,.3)}">${BLOCS[b].name}</b>.${friends.length?` Your allies — ${friends.join(', ')} — are run by the AI and fight alongside you.`:''} Your enemies are ${foes.join(' and ')}. ${G.dormant&&Object.keys(G.dormant).filter(p=>p!=='MON').length?` ${Object.keys(G.dormant).filter(p=>p!=='MON').map(p=>POWERS[p].name).join(' and ')} sit${Object.keys(G.dormant).filter(p=>p!=='MON').length>1?'':'s'} out the war for now.`:''} Knock every enemy nation out of the war to win; if ${me.name} loses all its cities, the war is lost.</p>
+  <ul>
+  <li>Tap a unit: <b style="color:#7fa6e0">blue</b> hexes are moves, <b style="color:#e07f74">red</b> hexes are targets. Attacking ends a unit's movement.</li>
+  <li>Melee attacks trigger a simultaneous counter-attack. Artillery, cruisers and battleships firing from 2 hexes, and carrier air strikes, take none.</li>
+  <li>Surround an enemy on 2+ sides to drop its morale; cut it off on every side for <b>Chaos</b> — it can't move or fight back.</li>
+  <li>Batter a city to 0 HP, then move a land unit onto it. Capturing a nation's ★ capital makes its cities on that landmass surrender.</li>
+  <li>Airfields (✈︎) in capitals and big cities fly one sortie a turn: air strikes on units, bombing raids on cities, or paratrooper drops — even straight into a city whose defences are down. Enemy airfields within 4 hexes put up flak. Build more airfields from any city.</li>
+  <li>Land units can embark onto the sea (weak while afloat, but sail twice as far). Ports (⚓) build warships: destroyers hunt submarines, submarines ambush big ships, carriers strike from 3 hexes.</li>
+  <li>Tap your city to recruit; tap any land to see whose it is. <b>Nations</b> lists every country.</li>
+  <li>Drag to pan; scroll or pinch to zoom; tap the minimap to jump. The map wraps around the globe.</li>
+  <li><b>Experience:</b> kills and captures earn battle honours 🎖 — units promote to Veteran, Elite and Legendary; generals gain a ★ as their troops win.</li>
+  <li><b>Supply:</b> units more than 7 hexes from a friendly city, or cut off by enemy troops, lose strength each turn and fight 20% weaker (orange ! marker).</li>
+  <li><b>Weather:</b> winter snow slows armies in the north and blunts their attacks (the Red Army excepted); the summer monsoon bogs down South-East Asia.</li>
+  <li><b>Buildings:</b> factories, barracks, fortresses and flak batteries can be built in any of your cities.</li>
+  ${G.fog?'<li><b>Fog of war:</b> you only see enemies near your own forces and cities. Fly recon flights from airfields to look deeper.</li>':''}
+  <li><b>Neutral nations</b> join the war as it unfolds (Low Countries May 1940, Greece, Yugoslavia, Hungary, Romania…) — or as soon as someone attacks them. If they join your side, their army is yours to command.</li>
+  <li><b>Healing:</b> units heal 20% in your cities and 10% when they rest a turn. Damaged units next to your cities can be <b>reinforced</b> for gold.</li>
+  <li><b>Oil ⛽︎:</b> tanks, ships and planes burn oil each turn. Oil fields (Baku, Ploiești, Baghdad, Borneo…) produce it; run dry and motorised units lose 2 movement.</li>
+  <li><b>Fighter wings</b> are built at airfields, fly over anything and intercept enemy air missions within 3 hexes. Troops landing from the sea dig a <b>beachhead</b> (+25% defence).</li>
+  <li><b>Surrender:</b> a nation that loses its capital and most of its land signs an armistice and hands over the rest.</li>
+  <li>Use <b>NEXT ▸</b> to jump between units that still have orders, <b>↶ UNDO</b> to take back a move, and the numbers over red targets to preview a battle (☠ = destroyed, ↩ = damage you take back).</li>
+  <li><b>Research</b> unlocks rocket artillery, super-heavy tanks and — at the very end — the atomic bomb.</li>
+  ${SCEN[G.sc||'grand'].obj?`<li><b>Scenario objectives:</b> ${SCEN[G.sc].desc} Objectives are ringed in gold on the map.</li>`:''}
+  </ul>
+  <div class="mgrid"><button data-close class="wide">Back to the map</button><button id="toUnits">Unit list</button><button id="toInst">Install app</button><button id="toRec">War record</button><button id="toAsk">End-turn check: ${askEnd?'On':'Off'}</button><button id="toSave">Save</button><button id="toMenu">Main menu</button></div>`);
+  $('toRec').onclick=()=>recordModal();$('toUnits').onclick=()=>unitListModal();$('toInst').onclick=()=>installModal();
+  $('toAsk').onclick=()=>{askEnd=!askEnd;try{localStorage.setItem('ifw-askend',askEnd?'1':'0')}catch(e){}$('toAsk').textContent='End-turn check: '+(askEnd?'On':'Off')};
+  $('toMenu').onclick=()=>{writeSave(SAVE_AUTO);closeModal();showMenu()};$('toSave').onclick=()=>saveModal();
+}
+function recordHtml(){
+  const me=st(PLAYER);
+  const rows=ACTIVE.filter(p=>G.stats&&G.stats[p]).map(p=>({p,n:G.cities.filter(k=>k.owner===p).length,...G.stats[p]})).sort((a,b)=>b.n-a.n).slice(0,8);
+  return`<div class="grid" style="margin:8px 0"><span>Enemy units destroyed <b>${me.k}</b></span><span>Units lost <b>${me.l}</b></span><span>Cities captured <b>${me.c}</b></span><span>Units raised <b>${me.r}</b></span><span>Cities held <b>${G.cities.filter(k=>k.owner===PLAYER).length}</b></span></div>
+  <table class="rec"><tr><th></th><th>Cities</th><th>Kills</th><th>Lost</th></tr>${rows.map(x=>`<tr${x.p===PLAYER?' class="me"':''}><td><canvas data-flag="${x.p}" width="24" height="16"></canvas> ${POWERS[x.p].name}</td><td>${x.n}</td><td>${x.k}</td><td>${x.l}</td></tr>`).join('')}</table>
+  <h4 style="margin:12px 0 4px">Timeline</h4><div class="tl">${(G.log||[]).slice(-40).reverse().map(([t,x,c])=>`<div><b>${dateOf(t)}</b><span style="color:${c||'#e8dfc4'}">${x}</span></div>`).join('')||'<div class="c">No major events yet.</div>'}</div>`}
+function recordModal(){openModal(`<h2>WAR RECORD</h2>${recordHtml()}<div class="row" style="margin-top:12px"><button data-close>Close</button></div>`)}
+function gameOver(win,why){
+  try{localStorage.removeItem(SAVE_AUTO)}catch(e){}
+  G.over=true;G.busy=false;updateHUD();closeDrawer();win?SFX.victory():SFX.defeat();
+  openModal(`<h2 class="big" style="color:${win?'#ffd85a':'#e0675a'}">${G.hot?'WAR OVER':win?'VICTORY':'DEFEAT'}</h2>
+  <p style="text-align:center">${why?why+' ':''}${why?'':win?`Every enemy nation has been knocked out of the war. ${POWERS[PLAYER].name} and the ${BLOCS[blocOf(PLAYER)].name} hold the world on turn ${G.turn}.`:`The last city of ${POWERS[PLAYER].name} has fallen on turn ${G.turn}.`}</p>${recordHtml()}
+  <div class="row" style="justify-content:center;margin-top:12px"><button class="pri" id="again">Main menu</button></div>`);
+  $('again').onclick=()=>{closeModal();showMenu()};
+}
+let askEnd=true;try{askEnd=localStorage.getItem('ifw-askend')!=='0'}catch(e){}
+function undoMove(){const U=S.undo;if(U&&!U.R)return;if(!U||inputLocked()||!G.units.includes(U.u)||U.u.attacked||U.u.attackedOnce)return;const u=U.u;relocate(u,U.c,U.r);u.moved=false;u.beach=U.beach;const p=h2p(U.c,U.r);u.px=p.x;u.py=p.y;S.undo=null;toast('Move undone');updateHUD();autosave();selectUnit(u)}
+// ===== 10. next ready unit =====
+let nextIdx=0;
+function readyUnits(){return G.units.filter(u=>u.f===PLAYER&&(canMove(u)||canAttack(u)&&targetsFrom(u,u.c,u.r).length))}
+function focusHex(c,r){const p=h2p(c,r);cam.x=innerWidth/2-p.x*cam.z;cam.y=innerHeight*.36-p.y*cam.z;if(cam.z<.9){cam.z=cam.tz=1;cam.x=innerWidth/2-p.x;cam.y=innerHeight*.36-p.y}}
+function nextUnit(){if(inputLocked())return;const L=readyUnits();if(!L.length){toast('All your units have acted — ready to end the turn');return}
+  L.sort((a,b)=>a.r-b.r||a.c-b.c);nextIdx=(nextIdx+1)%L.length;const u=L[nextIdx];focusHex(u.c,u.r);selectUnit(u)}
+// ===== 12. unit list =====
+function nearestCityName(u){let b=null,bd=1e9;for(const k of G.cities){const d=hdist(k,u);if(d<bd){bd=d;b=k}}return b?(bd===0?b.name:`near ${b.name}`):''}
+function unitListModal(){const L=G.units.filter(u=>u.f===PLAYER).map(u=>({u,ready:canMove(u)||canAttack(u)&&targetsFrom(u,u.c,u.r).length>0}));
+  L.sort((a,b)=>(b.ready-a.ready)||a.u.hp/maxHp(a.u)-b.u.hp/maxHp(b.u));
+  openModal(`<h2>YOUR FORCES</h2><p class="c" style="color:var(--dim);text-align:center">${L.length} units · ${L.filter(x=>x.ready).length} ready</p><div class="ulist">${L.map(({u,ready})=>`<button class="li ub" data-uid="${u.id}"><canvas data-icon="${u.type}" data-f="${u.f}" width="48" height="30"></canvas><span class="t"><b>${u.lv?GRADES[u.lv].name+' ':''}${utName(u.type,u.f)}</b>${u.gen?' <span class="pips">★</span>':''}<span class="c">${nearestCityName(u)} · ${Math.max(0,u.hp)}/${maxHp(u)} HP${u.oos?' · no supply':''}</span></span><span class="tag" style="background:${ready?'#3d6a2e':'#4a4637'}">${ready?'READY':'DONE'}</span></button>`).join('')}</div><div class="row" style="margin-top:10px"><button data-close>Close</button></div>`);
+  paintIcons&&paintIcons($('mbox'));
+  document.querySelectorAll('[data-uid]').forEach(b=>b.onclick=()=>{const u=G.units.find(x=>x.id==b.dataset.uid);closeModal();if(u){focusHex(u.c,u.r);selectUnit(u)}})}
+function newspaper(){
+  const N=G.news||[],L=G.newsLoss||{u:0,c:[]};if(!N.length&&!L.u&&!L.c.length)return;
+  const rank=([t,c])=>c==='#ffd85a'?3:c==='#fff6c0'?4:/declares war|enters the war|joins/.test(t)?2:1;
+  const sorted=[...N].sort((a,b)=>rank(b)-rank(a));const head=sorted[0]||(L.c.length?[`${L.c[0]} falls to the enemy`,'']:[`Heavy fighting on all fronts`,'']);
+  const rest=sorted.slice(1,7);
+  openModal(`<div class="paper"><div class="mast">THE WAR GAZETTE</div><div class="pdate">${dateOf(G.turn).toUpperCase()} · LATE EDITION · ONE PENNY</div>
+  <h1>${head[0].toUpperCase()}</h1>
+  ${rest.length?`<ul>${rest.map(([t])=>`<li>${t}</li>`).join('')}</ul>`:''}
+  ${L.u||L.c.length?`<div class="loss"><b>Your front:</b> ${L.u?`${L.u} unit${L.u>1?'s':''} lost`:''}${L.u&&L.c.length?' · ':''}${L.c.length?`${L.c.length>1?'cities':'city'} lost: ${L.c.join(', ')}`:''}</div>`:''}</div>
+  <div class="row" style="margin-top:10px"><button data-close>To the front</button></div>`)}
+function handover(news){
+  openModal(`<h2>${POWERS[PLAYER].name.toUpperCase()}'S TURN</h2><div style="text-align:center;margin:8px 0"><canvas data-flag="${PLAYER}" width="96" height="64"></canvas></div><p style="text-align:center">Pass the device to the commander of <b>${POWERS[PLAYER].name}</b>.</p><div class="row"><button id="hoGo" style="background:radial-gradient(circle at 35% 30%,#f0cf68,#b98a28 60%,#7a5a16);color:#2a1c06;font-weight:700">Start turn</button></div>`);
+  $('hoGo').onclick=()=>{closeModal();fitCamera();if(news)newspaper()}}
+const TUT=[null,
+  ['select','<b>1/5 · Select a unit.</b> Tap one of your German units near the Polish border.'],
+  ['move','<b>2/5 · Move.</b> Blue hexes show where it can go this turn. Tap one to move there.'],
+  ['attack','<b>3/5 · Attack.</b> Select a unit next to a Polish unit. Red hexes are targets — the number is the damage you\'ll deal, ↩ is the damage you\'ll take back, ☠ means it will be destroyed. Tap a red hex to attack.'],
+  ['recruit','<b>4/5 · Recruit.</b> Tap one of your cities (Berlin works), pick a unit card, then tap a highlighted hex to deploy it.'],
+  ['end','<b>5/5 · End the turn.</b> Tap END TURN — every other nation then moves. Use NEXT ▸ to find units that haven\'t acted.'],
+  [null,'<b>Done!</b> Capture Warsaw — Poland\'s ★ capital — and Poland surrenders. Taking capitals is how you win. Good luck, General.']];
+function tutShow(){const el=$('tut');if(!G||!G.tut){el.classList.remove('on');return}el.innerHTML=`<div>${TUT[G.tut][1]}</div><button id="tutX">${TUT[G.tut][0]?'Skip':'Close'}</button>`;el.classList.add('on');$('tutX').onclick=()=>{G.tut=0;tutShow()}}
+function tutStep(ev){if(!G||!G.tut||!TUT[G.tut][0])return;if(TUT[G.tut][0]===ev){G.tut++;setTimeout(tutShow,ev==='end'?1500:250)}}
+function startTutorial(){$('menu').classList.remove('open');document.body.classList.remove('inmenu');fogPref0=fogPref;newGame('GER','grand');G.fog=false;G.started=true;G.tut=1;G.visDirty=true;mapVer++;updateHUD();
+  const w=G.cities.find(k=>k.name==='Warsaw'),u=G.units.filter(x=>x.f==='GER').sort((a,b)=>hdist(a,w)-hdist(b,w))[0];if(u)focusHex(u.c,u.r);tutShow()}
+let fogPref0=true;
+// ---------- scenario editor ----------
+const ED_TOOLS=[['own','City owner'],['inf','Infantry'],['lt','Light tank'],['ht','Heavy tank'],['art','Artillery'],['at','Anti-tank'],['dd','Destroyer'],['bb','Battleship'],['ftr','Fighter'],['del','Delete unit']];
+function startEditor(){$('menu').classList.remove('open');document.body.classList.remove('inmenu');newGame(menuPick||'GBR','grand');G.fog=false;G.dormant={};G.started=true;G.edit={brush:'GER',tool:'own'};document.body.classList.add('editing');G.visDirty=true;mapVer++;updateHUD();edBar()}
+function edBar(){const E=G.edit,el=$('edbar');if(!E){el.classList.remove('on');document.body.classList.remove('editing');return}
+  const pows=Object.values(POWERS).filter(P=>G.cities.some(k=>k.owner===P.code)||ACTIVE.includes(P.code)).sort((a,b)=>(ACTIVE.includes(b.code)-ACTIVE.includes(a.code))||a.name.localeCompare(b.name));
+  el.innerHTML=`<div class="er"><b>EDITOR</b><select id="edP">${pows.map(P=>`<option value="${P.code}" ${P.code===E.brush?'selected':''}>${P.name}${blocOf(P.code)!=='N'?' ('+BLOCS[blocOf(P.code)].name+')':''}</option>`).join('')}</select></div>
+  <div class="er tools">${ED_TOOLS.map(([t,n])=>`<button data-et="${t}" class="${E.tool===t?'on':''}">${n}</button>`).join('')}</div>
+  <div class="er"><span>Play as</span><select id="edPlay">${ACTIVE.map(p=>`<option value="${p}" ${p===PLAYER?'selected':''}>${POWERS[p].name}</option>`).join('')}</select><button id="edGo" style="background:#b98a28;color:#2a1c06;font-weight:700">Start ▶</button></div>`;
+  el.classList.add('on');
+  $('edP').onchange=e=>{E.brush=e.target.value};el.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{E.tool=b.dataset.et;edBar()});
+  $('edGo').onclick=()=>{const p=$('edPlay').value;if(!G.cities.some(k=>k.owner===p)){toast(POWERS[p].name+' needs at least one city');return}
+    PLAYER=p;G.edit=null;edBar();for(const q of ACTIVE)G.alive[q]=G.cities.some(k=>k.owner===q);G.init={};for(const q of ACTIVE)G.init[q]=G.cities.filter(k=>k.owner===q).length;
+    G.cur=PLAYER;for(const u of G.units){u.moved=u.attacked=false}G.visDirty=true;tintDirty=true;mapVer++;updateHUD();writeSave(SAVE_AUTO);toast('Custom scenario started — use Save → save code to share it');fitCamera()}}
+function editTap(c,r){const E=G.edit,k=cityAt(c,r),o=unitAt(c,r);
+  if(E.tool==='own'){if(k){k.owner=E.brush;k.hp=k.max;tintDirty=true;mapVer++;floatText(c,r,POWERS[E.brush].name,'#ffe27a')}else toast('Tap a city to change its owner');return}
+  if(E.tool==='del'){if(o){occ.delete(key(o.c,o.r));G.units=G.units.filter(x=>x!==o)}return}
+  if(o){toast('There is already a unit there');return}
+  const T=UT[E.tool],t=tileT(c,r);if(T.naval&&t!=='sea'||!T.naval&&!T.air&&t==='sea'){toast(T.naval?'Ships go on water':'Land units go on land');return}
+  addUnit(E.tool,E.brush,c,r,tiles[r][c].k||E.brush)}
+// ---------- installable app ----------
+let installEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function installModal(){openModal(`<h2>INSTALL THE GAME</h2>${installEv?'<p>Add Iron Front to your home screen and play it like an app, even offline.</p><div class="row"><button id="doInst">Install</button><button data-close>Not now</button></div>':
+  `<p><b>iPhone / iPad (Safari):</b> tap the Share button, then <b>Add to Home Screen</b>.</p><p><b>Android (Chrome):</b> open the ⋮ menu, then <b>Install app</b> or <b>Add to Home screen</b>.</p><p class="c" style="color:var(--dim)">Once installed it opens full-screen and works offline. Your saves stay in this browser.</p><div class="row"><button data-close>OK</button></div>`}`);
+  const b=$('doInst');if(b)b.onclick=async()=>{installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;closeModal()}}
+function confirmEnd(){
+  if(!askEnd)return endPlayerTurn();
+  const mine=G.units.filter(u=>u.f===PLAYER),mv=mine.filter(u=>canMove(u)).length,at=mine.filter(u=>canAttack(u)&&targetsFrom(u,u.c,u.r).length).length,F=G.fac[PLAYER];
+  const rec=G.cities.filter(k=>k.owner===PLAYER&&k.rec!==G.turn&&TYPE_ORDER.some(t=>canAfford(PLAYER,t,0,k)&&spawnHexes(k,t).length)).length;
+  const lines=[mv&&`<b>${mv}</b> unit${mv>1?'s':''} can still move`,at&&`<b>${at}</b> unit${at>1?'s':''} can still attack an enemy`,rec&&`<b>${rec}</b> cit${rec>1?'ies':'y'} can still recruit (${F.gold} gold)`].filter(Boolean);
+  openModal(`<h2>END TURN?</h2><p style="text-align:center">${lines.length?lines.join('<br>'):'All your forces have acted this turn.'}</p>
+    <label style="display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0 10px;color:var(--dim);font-size:13.5px"><input type="checkbox" id="noAsk"> Don't ask again</label>
+    <div class="row"><button data-close>Keep playing</button><button id="yesEnd" style="background:radial-gradient(circle at 35% 30%,#f0cf68,#b98a28 60%,#7a5a16);color:#2a1c06;font-weight:700">End turn</button></div>`);
+  $('yesEnd').onclick=()=>{if($('noAsk').checked){askEnd=false;try{localStorage.setItem('ifw-askend','0')}catch(e){}}closeModal();endPlayerTurn()}}
+$('bEnd').onclick=()=>confirmEnd();$('bNext').onclick=()=>nextUnit();$('bUndo').onclick=()=>undoMove();
+const SND_ON='<svg viewBox="0 0 24 24" fill="#f1e6c8"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#f1e6c8" stroke-width="1.8" stroke-linecap="round"/></svg>',SND_OFF='<svg viewBox="0 0 24 24" fill="#a89c80"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="#e0675a" stroke-width="2" stroke-linecap="round"/></svg>';
+const SND_MUS='<svg viewBox="0 0 24 24" fill="#ffd870"><path d="M9 17.5V6l11-2.5v11.5" fill="none" stroke="#ffd870" stroke-width="2"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="17.5" cy="15" r="2.8"/></svg>';
+function showSnd(){$('bSnd').innerHTML=SFX.mode===2?SND_MUS:SFX.mode===1?SND_ON:SND_OFF}showSnd();
+$('bSnd').onclick=()=>{const v=SFX.toggle();showSnd();toast(v===2?'Music and sound effects on'+(SFX.nowPlaying?' — ♪ '+SFX.nowPlaying:''):v===1?'Sound effects only':'Sound off')};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='bSnd'&&!b.disabled)SFX.click()},true);
+$('bTech').onclick=()=>{if(!inputLocked())techModal()};
+$('bGen').onclick=()=>{if(!inputLocked())genModal()};
+$('bWorld').onclick=()=>worldModal();
+const SPD_NAMES=()=>({1:'x1',2:'x3',3:'⏭'});
+function showSpd(){$('bSpd').textContent=SPD_NAMES()[aiSpeed]}showSpd();
+$('bSpd').onclick=()=>{aiSpeed=aiSpeed%3+1;try{localStorage.setItem('ifw-aispeed',aiSpeed)}catch(e){}showSpd();toast(aiSpeed===3?'Enemy moves now resolve instantly':aiSpeed===2?'Enemy moves play at triple speed':'Enemy moves play at normal speed')};
+$('bHelp').onclick=()=>{if(G.started)helpModal()};
+let menuPick=null,menuSc='grand',menuHot=false,menuPick2=null;
+function showMenu(){
+  closeModal();clearSel();SFX.nation(null);if(G){G.started=false;G.tut=0;G.edit=null}$('tut').classList.remove('on');$('edbar').classList.remove('on');document.body.classList.remove('editing');
+  const counts={},units={};for(const k of G.cities)counts[k.owner]=(counts[k.owner]||0)+1;for(const u of G.units)units[u.f]=(units[u.f]||0)+1;
+  const card=p=>{const P=POWERS[p],n=counts[p]||0,major=n>=10;
+    return`<button class="pc${menuPick===p?' on':''}" data-p="${p}"><canvas data-flag="${p}" width="84" height="56"></canvas><span class="t"><b>${P.name}</b><small>${n} cit${n===1?'y':'ies'} · ${units[p]||0} unit${units[p]===1?'':'s'}${major?' · major power':''}</small></span></button>`};
+  const auto=readSave(SAVE_AUTO),man=readSave(SAVE_MAN);
+  const resume=[auto&&['auto','Continue',auto],...SLOTS.map((sl,i)=>{const d=readSave(sl);return d&&['s'+i,'Slot '+(i+1),d]})].filter(Boolean);
+  const scRow=`<div class="bloc"><i style="background:#c9a24a"></i>CAMPAIGN</div><div class="pgrid">${Object.entries(SCEN).map(([id,S2])=>`<button class="pc${menuSc===id?' on':''}" data-sc="${id}"><span class="t"><b>${S2.name}</b><small>${S2.when}${S2.rec?' · try '+POWERS[S2.rec].name:''}</small></span></button>`).join('')}</div><p class="scd" id="scd">${SCEN[menuSc].desc}</p>
+    <div class="row" style="margin:6px 0 2px;flex-wrap:wrap"><button id="fogT">Fog of war: ${fogPref?'On':'Off'}</button><button id="diffT">Difficulty: ${DIFF[diffPref].name}</button><button id="plT">Players: ${menuHot?'2 (hot-seat)':'1'}</button></div>
+    <div class="row" style="margin:4px 0 2px;flex-wrap:wrap"><button id="tutB">▶ Tutorial</button><button id="edB">Scenario editor</button><button id="instB">Install app</button></div>`;
+  $('mlist').innerHTML=scRow+`<div class="bloc"><i style="background:#d6b04a"></i>SAVED GAMES</div><div class="pgrid">${resume.map(([id,t,d])=>`<button class="pc" data-load="${id}"><canvas data-flag="${d.player}" width="84" height="56"></canvas><span class="t"><b>${t}</b><small>${savedLabel(d)}</small></span></button>`).join('')}<button class="pc" id="fromCode"><span class="t"><b>Load from save code</b><small>Paste a code you copied earlier</small></span></button></div>`+['A','X','S'].map(b=>`<div class="bloc"><i style="background:${BLOCS[b].col}"></i>${BLOCS[b].name.toUpperCase()}</div><div class="pgrid">${ACTIVE.filter(p=>blocOf(p)===b).map(card).join('')}</div>`).join('');
+  paintFlags($('mlist'));
+  $('mlist').querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{const id=b.dataset.load,d=readSave(id==='auto'?SAVE_AUTO:SLOTS[+id.slice(1)]);try{startFromSave(d)}catch(e){toast('That save could not be loaded')}});
+  $('fromCode').onclick=()=>loadCodeModal();
+  $('mlist').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{menuSc=b.dataset.sc;$('mlist').querySelectorAll('[data-sc]').forEach(x=>x.classList.toggle('on',x===b));$('scd').textContent=SCEN[menuSc].desc;$('mstart').textContent=menuSc==='grand'?'Begin campaign':'Begin scenario'});
+  $('diffT').onclick=()=>{const ks=Object.keys(DIFF);diffPref=ks[(ks.indexOf(diffPref)+1)%ks.length];try{localStorage.setItem('ifw-diff',diffPref)}catch(e){}$('diffT').textContent='Difficulty: '+DIFF[diffPref].name};
+  $('plT').onclick=()=>{menuHot=!menuHot;menuPick2=null;$('plT').textContent='Players: '+(menuHot?'2 (hot-seat)':'1');$('msel').textContent=menuHot?'Hot-seat: pick Player 1\'s nation, then Player 2\'s.':'Pick a nation to lead.';menuPick=null;$('mlist').querySelectorAll('[data-p]').forEach(x=>x.classList.remove('on','on2'));$('mstart').disabled=true};
+  $('tutB').onclick=()=>startTutorial();$('edB').onclick=()=>startEditor();$('instB').onclick=()=>installModal();
+  $('fogT').onclick=()=>{fogPref=!fogPref;try{localStorage.setItem('ifw-fog',fogPref?'1':'0')}catch(e){}$('fogT').textContent='Fog of war: '+(fogPref?'On':'Off')};
+  $('mlist').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+    if(menuHot&&menuPick&&b.dataset.p!==menuPick){menuPick2=b.dataset.p;$('mlist').querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on2',x===b));$('msel').textContent=`Player 1: ${POWERS[menuPick].name} · Player 2: ${POWERS[menuPick2].name}${blocOf(menuPick)===blocOf(menuPick2)?' (same side — co-op)':' (head to head)'}`;$('mstart').disabled=false;return}
+    menuPick=b.dataset.p;menuPick2=null;$('mlist').querySelectorAll('.pc').forEach(x=>x.classList.toggle('on',x===b));
+    if(menuHot){$('mlist').querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',x===b));$('msel').textContent=`Player 1: ${POWERS[menuPick].name} — now pick Player 2's nation`;$('mstart').disabled=true;return}
+    const P=POWERS[menuPick];$('msel').textContent=`${P.name} — ${BLOCS[P.bloc].name}.${ENTRY[menuPick]&&menuSc==='grand'?' (At war from day one when you lead it.)':''} Allies: ${ACTIVE.filter(q=>q!==menuPick&&blocOf(q)===P.bloc).map(q=>POWERS[q].name).join(', ')||'none'}.`;$('mstart').disabled=false});
+  $('mstart').disabled=!menuPick;
+  $('menu').classList.add('open');document.body.classList.add('inmenu');$('menu').scrollTop=0;
+}
+$('mstart').onclick=()=>{if(!menuPick||menuHot&&!menuPick2)return;$('menu').classList.remove('open');document.body.classList.remove('inmenu');newGame(menuPick,menuSc);if(menuHot&&menuPick2){G.hot=[menuPick,menuPick2];{const D=DIFF[G.diff];G.fac[menuPick2].gold+=D.pgold-D.gold;G.fac[menuPick2].ind+=Math.round(D.pgold*.4)}for(const h of G.hot){delete G.dormant[h];if(h==='SOV')delete G.dormant.MON}}G.started=true;G.visDirty=true;mapVer++;updateHUD();writeSave(SAVE_AUTO);helpModal();banner(dateOf(G.turn,true),1000)};
+
+// ================= CAMERA & POINTER =================
+const cv=$('cv');let ctx=cv.getContext('2d');
+const mini=$('mini'),mctx=mini.getContext('2d');
+let DPR=1,W=0,H=0;const cam={x:0,y:0,z:1,tz:1,ax:0,ay:0};let camAnim=null;
+function hudH(){return $('hud').offsetHeight}
+function minZ(){return (H-hudH())/MAPH*.98}
+function resize(){
+  DPR=Math.min(2.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;vbuf.width=cv.width;vbuf.height=cv.height;vkey='';
+  const mw=W<700?130:210;mini.style.width=mw+'px';mini.style.height=Math.round(mw*MAPH/PERIOD)+'px';
+  mini.width=mw*DPR;mini.height=Math.round(mw*MAPH/PERIOD)*DPR;clampCam();
+}
+function fitCamera(){
+  const hh=hudH();cam.z=cam.tz=W<700?.55:.8;
+  const SC=SCEN[G.sc||'grand'],ex=SC.extra&&SC.extra.find(e=>e[0]===PLAYER),fk=ex&&G.cities.find(k=>k.name===ex[1]);
+  const b=fk||G.cities.find(k=>k.owner===PLAYER&&k.capital)||G.cities.find(k=>k.owner===PLAYER)||G.cities[0];const p=h2p(b.c,b.r+2);cam.x=W/2-p.x*cam.z;cam.y=hh+(H-hh)/2-p.y*cam.z;clampCam();
+}
+function clampCam(){
+  const m=80,hh=hudH(),pw=PERIOD*cam.z;
+  cam.x=((cam.x%pw)+pw)%pw-pw;
+  if(MAPH*cam.z<=H-hh)cam.y=hh+(H-hh-MAPH*cam.z)/2;else cam.y=Math.min(hh+m,Math.max(H-MAPH*cam.z-m,cam.y));
+}
+function zoomAt(sx,sy,nz){nz=Math.max(minZ(),Math.min(2.4,nz));const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;cam.z=nz;cam.x=sx-wx*nz;cam.y=sy-wy*nz;clampCam()}
+function s2w(sx,sy){return{x:(sx-cam.x)/cam.z,y:(sy-cam.y)/cam.z}}
+function isVisible(o){const p=o.px!==undefined?{x:o.px,y:o.py}:h2p(o.c,o.r);const Y=p.y*cam.z+cam.y;if(Y<hudH()-20||Y>H+20)return false;for(const k of[-1,0,1,2]){const X=(p.x+k*PERIOD)*cam.z+cam.x;if(X>-20&&X<W+20)return true}return false}
+function centerOn(x,y,anim){
+  // pick the copy nearest the current view so the camera glides the short way round
+  const cx=(W/2-cam.x)/cam.z;x+=Math.round((cx-x)/PERIOD)*PERIOD;
+  const tx=W/2-x*cam.z,ty=(H+hudH())/2-y*cam.z;
+  if(anim)camAnim={fx:cam.x,fy:cam.y,tx,ty,t0:performance.now()};else{cam.x=tx;cam.y=ty;clampCam()}
+}
+const ptrs=new Map();let drag=null,pinch=null;
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1)drag={sx:e.clientX,sy:e.clientY,moved:false};
+  else if(ptrs.size===2){drag=null;const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.z,mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
+});
+cv.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId);
+  if(e.pointerType==='mouse'){const w=s2w(e.clientX,e.clientY);hover=p2h(w.x,w.y)}
+  if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(pinch&&ptrs.size===2){
+    const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    cam.x+=mx-pinch.mx;cam.y+=my-pinch.my;pinch.mx=mx;pinch.my=my;
+    zoomAt(mx,my,pinch.z*d/pinch.d);cam.tz=cam.z;return;
+  }
+  if(drag){
+    if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7){drag.moved=true;cv.style.cursor='grabbing'}
+    if(drag.moved){cam.x+=dx;cam.y+=dy;clampCam();camAnim=null}
+  }
+});
+function endPtr(e){
+  if(drag&&!drag.moved&&ptrs.size===1&&e.type==='pointerup'){const w=s2w(e.clientX,e.clientY),h=p2h(w.x,w.y);onTap(wrapC(h.c),h.r)}
+  ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0){drag=null;cv.style.cursor='grab'}
+}
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('pointerleave',()=>{hover=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.tz=Math.max(minZ(),Math.min(2.4,cam.tz*(e.deltaY<0?1.15:1/1.15)));cam.ax=e.clientX;cam.ay=e.clientY},{passive:false});
+function miniJump(e){const r=mini.getBoundingClientRect();centerOn(PAD+(e.clientX-r.left)/r.width*PERIOD,(e.clientY-r.top)/r.height*MAPH,false)}
+mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);miniJump(e);mini._d=true});
+mini.addEventListener('pointermove',e=>{if(mini._d)miniJump(e)});
+mini.addEventListener('pointerup',()=>{mini._d=false});
+addEventListener('resize',resize);
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();if(!inputLocked())clearSel()}});
+
+// ================= EFFECTS =================
+function floatText(c,r,txt,col,sc=1){const p=h2p(c,r);if(!isVisible({px:p.x,py:p.y}))return;floats.push({x:p.x,y:p.y-14,txt,col,sc,t0:performance.now()})}
+function boom(x,y){if(!isVisible({px:x,py:y}))return;for(let i=0;i<22;i++){const a=Math.random()*6.28,s=20+Math.random()*70;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-20,life:.5+Math.random()*.5,t0:performance.now(),col:Math.random()<.5?'#ffb43c':Math.random()<.5?'#e2582e':'#5a5548',r:2+Math.random()*3.5})}}
+function hit(p){for(let i=0;i<8;i++){const a=Math.random()*6.28,s=15+Math.random()*35;parts.push({x:p.x,y:p.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35,t0:performance.now(),col:'#ffd27a',r:1.6})}}
+function shell(a,b){parts.push({shell:true,ax:a.x,ay:a.y,bx:b.x,by:b.y,t0:performance.now(),life:.22})}
+
+// ================= RENDER =================
+/*SPRITES*/
+function hexPath(x,y,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i;ctx.lineTo(x+s*Math.cos(a),y+s*Math.sin(a))}ctx.closePath()}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)+amt,g=(n>>8&255)+amt,b=(n&255)+amt;r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));return`rgb(${r|0},${g|0},${b|0})`}
+function drawTerrain(c,r,t,x,y,deco){
+  const v=(rnd(c,r,9)-.5)*14;
+  hexPath(x,y,HS+.6);ctx.fillStyle=shade(TERR[t].col,v);ctx.fill();
+  if(!deco)return;
+  if(deco==='lite'){
+    if(t==='mountain'){ctx.fillStyle='#6e6551';ctx.beginPath();ctx.moveTo(x-16,y+10);ctx.lineTo(x,y-16);ctx.lineTo(x+16,y+10);ctx.fill();ctx.fillStyle='#ece8da';ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x,y-16);ctx.lineTo(x+6,y-6);ctx.fill()}
+    else if(t==='forest'){ctx.fillStyle='#55613a';for(const[dx,dy]of[[-9,4],[8,-2]]){ctx.beginPath();ctx.moveTo(x+dx,y+dy-13);ctx.lineTo(x+dx+9,y+dy+8);ctx.lineTo(x+dx-9,y+dy+8);ctx.fill()}}
+    return;
+  }
+  if(t==='sea'){
+    ctx.strokeStyle='rgba(220,235,235,.16)';ctx.lineWidth=1.2;
+    for(let i=0;i<2;i++){const wx=x+(rnd(c,r,i)-.5)*30,wy=y+(rnd(c,r,i+5)-.5)*26;ctx.beginPath();ctx.arc(wx-3.5,wy,3.5,Math.PI*1.1,Math.PI*1.9);ctx.arc(wx+3.5,wy,3.5,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
+  }else if(t==='plains'){
+    ctx.strokeStyle='rgba(80,78,40,.28)';ctx.lineWidth=1;
+    for(let i=0;i<3;i++){const gx=x+(rnd(c,r,i)-.5)*34,gy=y+(rnd(c,r,i+3)-.5)*30;ctx.beginPath();ctx.moveTo(gx-2,gy);ctx.lineTo(gx,gy-4);ctx.lineTo(gx+2,gy);ctx.stroke()}
+  }else if(t==='desert'){
+    ctx.strokeStyle='rgba(150,115,60,.45)';ctx.lineWidth=1.3;
+    for(let i=0;i<2;i++){const gx=x+(rnd(c,r,i)-.5)*26,gy=y+(rnd(c,r,i+3)-.5)*24;ctx.beginPath();ctx.moveTo(gx-8,gy+2);ctx.quadraticCurveTo(gx-2,gy-5,gx+4,gy+1);ctx.quadraticCurveTo(gx+7,gy-2,gx+10,gy+2);ctx.stroke()}
+  }else if(t==='tundra'){
+    ctx.fillStyle='rgba(255,255,255,.55)';
+    for(let i=0;i<4;i++){const gx=x+(rnd(c,r,i)-.5)*34,gy=y+(rnd(c,r,i+3)-.5)*30;ctx.fillRect(gx,gy,3,1.6)}
+    ctx.strokeStyle='rgba(90,100,80,.35)';ctx.lineWidth=1;
+    for(let i=0;i<2;i++){const gx=x+(rnd(c,r,i+7)-.5)*30,gy=y+(rnd(c,r,i+8)-.5)*26;ctx.beginPath();ctx.moveTo(gx-2,gy);ctx.lineTo(gx,gy-3);ctx.lineTo(gx+2,gy);ctx.stroke()}
+  }else if(t==='forest'){
+    const pts=[[-10,-6],[8,-8],[-2,6],[11,7]];
+    for(let i=0;i<pts.length;i++){const[dx,dy]=pts[i],tx=x+dx+(rnd(c,r,i)-.5)*4,ty=y+dy;
+      ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(tx+2,ty+6,5,2.2,0,0,7);ctx.fill();
+      ctx.fillStyle='#4f5a33';ctx.beginPath();ctx.moveTo(tx,ty-9);ctx.lineTo(tx+6,ty+5);ctx.lineTo(tx-6,ty+5);ctx.fill();
+      ctx.fillStyle='#66733f';ctx.beginPath();ctx.moveTo(tx,ty-9);ctx.lineTo(tx+1,ty+5);ctx.lineTo(tx-6,ty+5);ctx.fill();}
+  }else if(t==='mountain'){
+    const pk=[[-8,6,12,20],[8,8,10,15]];
+    for(const[dx,dy,w,h]of pk){const bx=x+dx,by=y+dy;
+      ctx.fillStyle='#6e6551';ctx.beginPath();ctx.moveTo(bx-w,by);ctx.lineTo(bx,by-h);ctx.lineTo(bx+w,by);ctx.fill();
+      ctx.fillStyle='#857b63';ctx.beginPath();ctx.moveTo(bx-w,by);ctx.lineTo(bx,by-h);ctx.lineTo(bx+2,by);ctx.fill();
+      ctx.fillStyle='#ece8da';ctx.beginPath();ctx.moveTo(bx-w*.32,by-h*.68);ctx.lineTo(bx,by-h);ctx.lineTo(bx+w*.32,by-h*.68);ctx.lineTo(bx+2,by-h*.6);ctx.lineTo(bx-2,by-h*.66);ctx.fill();}
+  }
+}
+function strokeSegs(list,style,w,dash){ctx.strokeStyle=style;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();for(const s of list){ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3])}ctx.stroke();ctx.setLineDash([])}
+// hex-level layers for columns c0..c1 (raw, may run past the seam) and rows r0..r1
+function drawHexes(c0,c1,r0,r1,deco){
+  for(let r=r0;r<=r1;r++)for(let u=c0;u<=c1;u++){const c=wrapC(u),t=tiles[r][c].t;if(t==='sea')continue;const p=h2p(u,r);drawTerrain(c,r,t,p.x,p.y,deco)}
+}
+function drawTints(c0,c1,r0,r1,lw){
+  const fr={};
+  for(let r=r0;r<=r1;r++)for(let u=c0;u<=c1;u++){
+    const c=wrapC(u);if(tiles[r][c].t==='sea')continue;const f=controller(c,r);if(!f||!POWERS[f].tint)continue;
+    const p=h2p(u,r);hexPath(p.x,p.y,HS+.8);ctx.fillStyle=POWERS[f].tint;ctx.fill();
+    // occupation fronts: inside one nation where control differs (national borders are drawn as exact lines)
+    DIRS[c&1].forEach(([dc,dr],j)=>{const nc=wrapC(c+dc),nr=r+dr;if(nr<0||nr>=ROWS||tiles[nr][nc].t==='sea'||tiles[nr][nc].k!==tiles[r][c].k)return;
+      if(controller(nc,nr)===f)return;const e=edge(p,j),k=.88;
+      (fr[f]=fr[f]||[]).push([p.x+(e[0]-p.x)*k,p.y+(e[1]-p.y)*k,p.x+(e[2]-p.x)*k,p.y+(e[3]-p.y)*k]);});
+  }
+  for(const f in fr)strokeSegs(fr[f],POWERS[f].line,3*lw);
+}
+// sea mask: everything that is not land, painted over the hex mosaic so coastlines follow real geography
+function seaMask(x0,y0,x1,y1,offs){const m=new Path2D();m.rect(x0,y0,x1-x0,y1-y0);for(const o of offs)m.addPath(LANDP,new DOMMatrix([1,0,0,1,o,0]));ctx.fillStyle=SEA;ctx.fill(m,'evenodd');for(const o of offs){ctx.save();ctx.translate(o,0);ctx.fill(LAKEP);ctx.restore()}}
+function drawLines(lw){
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.strokeStyle='rgba(30,44,46,.85)';ctx.lineWidth=1.8*lw;ctx.stroke(COASTP);ctx.stroke(LAKEP);
+  ctx.strokeStyle='rgba(48,40,26,.75)';ctx.lineWidth=1.6*lw;ctx.setLineDash([7*lw,4*lw]);ctx.stroke(BORDERP);ctx.stroke(HEXBP);ctx.setLineDash([]);
+}
+const SEA='#55707a',LANDC='#b2a981';
+function drawLabels(off){
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const L of LABELS){
+    const scr=L.size*cam.z;if(scr<8)continue;
+    const alpha=scr>80?Math.max(0,1-(scr-80)/50):1;if(alpha<=0)continue;
+    const C=COUNTRY[L.k],x=L.x+off;
+    ctx.font=`400 ${L.size.toFixed(1)}px "Black Ops One",Oswald,Impact,sans-serif`;
+    try{ctx.letterSpacing=(L.size*.16).toFixed(1)+'px'}catch(e){}
+    const txt=C.name.toUpperCase();
+    ctx.lineWidth=Math.max(2,L.size*.14);ctx.strokeStyle=`rgba(235,228,200,${.4*alpha})`;ctx.strokeText(txt,x,L.y);
+    ctx.fillStyle=`rgba(40,36,26,${.62*alpha})`;ctx.fillText(txt,x,L.y);
+  }
+  try{ctx.letterSpacing='0px'}catch(e){}
+}
+// caches for the zoomed-out view cover exactly one period: x in [PAD, PAD+PERIOD)
+const BASE_S=.3,TINT_S=.15;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c};
+const baseCache=mk(PERIOD*BASE_S,MAPH*BASE_S),tintCache=mk(PERIOD*TINT_S,MAPH*TINT_S),miniCache=mk(420,420*MAPH/PERIOD),vbuf=mk(1,1);
+let tintAt=-1e9,vkey='';
+function withCtx(canvas,fn){const saved=ctx;ctx=canvas.getContext('2d');try{fn()}finally{ctx=saved}}
+function buildBase(){
+  withCtx(baseCache,()=>{
+    ctx.setTransform(BASE_S,0,0,BASE_S,-PAD*BASE_S,0);ctx.fillStyle=SEA;ctx.fillRect(PAD,0,PERIOD,MAPH);
+    for(const off of[-PERIOD,0,PERIOD]){ctx.save();ctx.translate(off,0);ctx.fillStyle=LANDC;ctx.fill(LANDP);ctx.restore()}
+    drawHexes(-2,COLS+1,0,ROWS-1,'lite');
+    seaMask(PAD-10,-10,PAD+PERIOD+10,MAPH+10,[-PERIOD,0,PERIOD]);
+    for(const off of[-PERIOD,0,PERIOD]){ctx.save();ctx.translate(off,0);drawLines(2.2);ctx.restore()}
+  });baseBuilt=true;
+}
+function buildTint(){
+  withCtx(tintCache,()=>{ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,tintCache.width,tintCache.height);
+    ctx.setTransform(TINT_S,0,0,TINT_S,-PAD*TINT_S,0);drawTints(-2,COLS+1,0,ROWS-1,3);
+    // keep tint on land only
+    ctx.globalCompositeOperation='destination-in';{const m=new Path2D();for(const o of[-PERIOD,0,PERIOD])m.addPath(LANDP,new DOMMatrix([1,0,0,1,o,0]));ctx.fillStyle='#000';ctx.fill(m)}
+    ctx.globalCompositeOperation='source-over';});
+  const m=miniCache.getContext('2d');m.clearRect(0,0,miniCache.width,miniCache.height);m.drawImage(baseCache,0,0,miniCache.width,miniCache.height);m.drawImage(tintCache,0,0,miniCache.width,miniCache.height);
+  tintDirty=false;tintAt=performance.now();mapVer++;
+}
+// visible copies of the wrapped world: offsets k*PERIOD whose span meets [x0,x1]
+function copies(x0,x1){const o=[];for(let k=Math.floor((x0-PAD)/PERIOD)-1;k<=Math.floor((x1-PAD)/PERIOD)+1;k++){const a=PAD+k*PERIOD-HS*2,b=PAD+(k+1)*PERIOD+HS*2;if(b>=x0&&a<=x1)o.push(k*PERIOD)}return o}
+function colRange(x0,x1){return[Math.floor((x0-PAD)/(HS*1.5))-1,Math.ceil((x1-PAD)/(HS*1.5))+1]}
+function drawWeather(v0,v1,far){
+  const w=G.wx,rowY=r=>PAD+HS*SQ3*(r+1);
+  for(const off of copies(v0.x,v1.x)){ctx.save();ctx.translate(off,0);ctx.clip(LANDP);
+    if(w==='winter'||w==='late'){const y=rowY(w==='winter'?40:33);const gr=ctx.createLinearGradient(0,y-80,0,y);gr.addColorStop(0,'rgba(246,248,255,.5)');gr.addColorStop(1,'rgba(246,248,255,.18)');ctx.fillStyle='rgba(246,248,255,.5)';ctx.fillRect(v0.x-off-HS,0,v1.x-v0.x+HS*2,y-80);ctx.fillStyle=gr;ctx.fillRect(v0.x-off-HS,y-80,v1.x-v0.x+HS*2,80)}
+    else if(w==='monsoon'){const x0=h2p(180,0).x-HS,x1=h2p(222,0).x+HS,y0=rowY(58),y1=rowY(77);ctx.fillStyle='rgba(60,84,118,.24)';ctx.fillRect(x0,y0,x1-x0,y1-y0);
+      if(!far){ctx.strokeStyle='rgba(200,220,240,.35)';ctx.lineWidth=1;ctx.beginPath();for(let x=x0;x<x1;x+=14)for(let y=y0;y<y1;y+=22){const j=((x*7+y*3)%11);ctx.moveTo(x+j,y+j);ctx.lineTo(x+j-4,y+j+9)}ctx.stroke()}}
+    ctx.restore()}}
+function drawMapLayer(v0,v1,r0,r1,far,count){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1c1e17';ctx.fillRect(0,0,vbuf.width,vbuf.height);
+  ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*cam.x,DPR*cam.y);ctx.lineJoin='round';
+  const top=0,bot=MAPH;
+  ctx.fillStyle=SEA;ctx.fillRect(v0.x-10,top,v1.x-v0.x+20,bot-top);
+  ctx.strokeStyle='#6b6a4c';ctx.lineWidth=6/cam.z;ctx.beginPath();ctx.moveTo(v0.x-10,top-3);ctx.lineTo(v1.x+10,top-3);ctx.moveTo(v0.x-10,bot+3);ctx.lineTo(v1.x+10,bot+3);ctx.stroke();
+  if(far){
+    ctx.imageSmoothingEnabled=true;
+    for(let k=Math.floor((v0.x-PAD)/PERIOD);k<=Math.floor((v1.x-PAD)/PERIOD);k++){const x=PAD+k*PERIOD;ctx.drawImage(baseCache,x,0,PERIOD,MAPH);ctx.drawImage(tintCache,x,0,PERIOD,MAPH)}
+  }else{
+    const[c0,c1]=colRange(v0.x,v1.x),deco=count<1400;
+    ctx.save();ctx.beginPath();ctx.rect(v0.x-HS,top,v1.x-v0.x+HS*2,bot-top);ctx.clip();
+    for(const off of copies(v0.x,v1.x)){ctx.save();ctx.translate(off,0);ctx.fillStyle=LANDC;ctx.fill(LANDP);ctx.restore()}
+    drawHexes(c0,c1,r0,r1,deco);drawTints(c0,c1,r0,r1,1);
+    seaMask(v0.x-HS*3,top-HS,v1.x+HS*3,bot+HS,copies(v0.x,v1.x));
+    if(cam.z>.38){ctx.strokeStyle='rgba(30,30,18,.16)';ctx.lineWidth=1;ctx.beginPath();
+      for(let r=r0;r<=r1;r++)for(let u=c0;u<=c1;u++){const p=h2p(u,r);for(let i=0;i<4;i++){const a=Math.PI/3*i,b=Math.PI/3*(i+1);ctx.moveTo(p.x+HS*Math.cos(a),p.y+HS*Math.sin(a));ctx.lineTo(p.x+HS*Math.cos(b),p.y+HS*Math.sin(b))}}
+      ctx.stroke()}
+    for(const off of copies(v0.x,v1.x)){ctx.save();ctx.translate(off,0);drawLines(1);ctx.restore()}
+    if(G&&G.fog&&G.started){const S2=visSet();ctx.fillStyle='rgba(18,20,14,.34)';ctx.beginPath();for(let r=r0;r<=r1;r++)for(let u=c0;u<=c1;u++){if(S2.has(key(wrapC(u),r)))continue;const p=h2p(u,r);for(let i=0;i<6;i++){const a=Math.PI/3*i;i?ctx.lineTo(p.x+(HS+.5)*Math.cos(a),p.y+(HS+.5)*Math.sin(a)):ctx.moveTo(p.x+(HS+.5)*Math.cos(a),p.y+(HS+.5)*Math.sin(a))}ctx.closePath()}ctx.fill()}
+    ctx.restore();
+  }
+  if(G&&G.wx)drawWeather(v0,v1,far);
+  for(const off of copies(v0.x,v1.x))drawLabels(off);
+}
+function drawPier(k,x,y){
+  const d=h2p(k.dock.c,k.dock.r);let dx=d.x-x,dy=d.y-y;if(Math.abs(dx)>PERIOD/2)dx-=Math.sign(dx)*PERIOD;const L=Math.hypot(dx,dy);dx/=L;dy/=L;
+  const px=-dy,py=dx,a=24,b=44,w=3.2;
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.moveTo(x+dx*a+px*w+1,y+dy*a+py*w+1.5);ctx.lineTo(x+dx*b+px*w+1,y+dy*b+py*w+1.5);ctx.lineTo(x+dx*b-px*w+1,y+dy*b-py*w+1.5);ctx.lineTo(x+dx*a-px*w+1,y+dy*a-py*w+1.5);ctx.fill();
+  ctx.fillStyle='#8a6a44';ctx.beginPath();ctx.moveTo(x+dx*a+px*w,y+dy*a+py*w);ctx.lineTo(x+dx*b+px*w,y+dy*b+py*w);ctx.lineTo(x+dx*b-px*w,y+dy*b-py*w);ctx.lineTo(x+dx*a-px*w,y+dy*a-py*w);ctx.fill();
+  ctx.strokeStyle='rgba(60,40,20,.6)';ctx.lineWidth=.5;ctx.beginPath();for(let t=a+2;t<b;t+=2.2){ctx.moveTo(x+dx*t+px*w,y+dy*t+py*w);ctx.lineTo(x+dx*t-px*w,y+dy*t-py*w)}ctx.stroke();
+  const cx2=x+dx*(b-3)+px*(w+1),cy2=y+dy*(b-3)+py*(w+1);ctx.strokeStyle='#3a3a3a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx2,cy2);ctx.lineTo(cx2,cy2-14);ctx.lineTo(cx2+dx*9,cy2-13+dy*4);ctx.stroke();
+  ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(cx2+dx*8,cy2-12.6+dy*4);ctx.lineTo(cx2+dx*8,cy2-6+dy*4);ctx.stroke();
+}
+function drawCity(k,x,y){
+  if(k.port)drawPier(k,x,y);
+  const lm=LANDMARKS[k.name],sc=lm?1.5:k.capital?1.42:1.2+.06*k.tier,tw=72*sc,th=52*sc;
+  ctx.drawImage(lm?landmarkSprite(k,townStyleOf(k.rg)):townSprite(k.tier,k.capital,townStyleOf(k.rg)),x-tw/2,y+10-th*.84,tw,th);
+  const fx=x+tw*.36;ctx.strokeStyle='#2a2a22';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(fx,y-6);ctx.lineTo(fx,y-th*.62-6);ctx.stroke();
+  ctx.fillStyle='#d8b648';ctx.beginPath();ctx.arc(fx,y-th*.62-6.5,1.4,0,7);ctx.fill();
+  ctx.drawImage(flagSprite(k.owner),fx+.5,y-th*.62-6,17,11.3);
+}
+function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a))}ctx.closePath();ctx.fill()}
+function drawCityHUD(k,x,y,small){
+  const w=40,bx=x-w/2,by=y+HS*SQ3/2+10;
+  ctx.font=`600 ${small?12:11}px Oswald,"Arial Narrow",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  const label=(k.capital?'★ ':'')+(k.port?'⚓ ':'')+(k.air?'✈︎ ':'')+(k.oil?'⛽︎ ':'')+k.name,tw=ctx.measureText(label).width+10,lh=small?14:13;
+  ctx.fillStyle='rgba(20,21,15,.85)';rrect(ctx,x-tw/2,by-lh-1,tw,lh,3);ctx.fill();
+  ctx.fillStyle=fcol(k.owner);ctx.fillRect(x-tw/2,by-lh-1,3,lh);
+  ctx.fillStyle=blocOf(k.owner)==='N'?'#ddd6b8':lighten(fcol(k.owner),.6);ctx.fillText(label,x+1,by-lh/2-1);
+  ctx.fillStyle='#15160f';ctx.fillRect(bx,by,w,4);
+  const p=k.hp/k.max;ctx.fillStyle=p>.6?'#d9c96a':p>.3?'#e0963c':'#d9573f';ctx.fillRect(bx,by,w*p,4);
+  if(k.hp===0){ctx.fillStyle='#ff5a4a';ctx.font='800 9px sans-serif';ctx.fillText('BREACHED',x,by+11)}
+}
+function drawUnitIcon(c,type,f,x,y,w){const sp=unitSprite(type,f);c.drawImage(sp,x-w/2,y-w*.32,w,w*.625)}
+function paintIcons(root){root.querySelectorAll('canvas[data-icon]').forEach(cn=>{const c=cn.getContext('2d');c.clearRect(0,0,cn.width,cn.height);c.drawImage(unitSprite(cn.dataset.icon,cn.dataset.f),0,0,cn.width,cn.height)})}
+function paintPortraits(root){root.querySelectorAll('canvas[data-portrait]').forEach(cn=>{const[p,id]=cn.dataset.portrait.split('|');const g=G.gens[p].find(x=>x.id===id);if(!g)return;const c=cn.getContext('2d');c.clearRect(0,0,cn.width,cn.height);c.drawImage(portraitSprite(p,g.rank,g.br==='nav',p+'|'+id),0,0,cn.width,cn.height)})}
+function paintFlags(root){root.querySelectorAll('canvas[data-flag]').forEach(cn=>{const c=cn.getContext('2d');c.clearRect(0,0,cn.width,cn.height);c.drawImage(flagSprite(cn.dataset.flag),0,0,cn.width,cn.height)})}
+// health bar colour tells sides apart: yours green (amber/red when hurt), allies blue, enemies red, neutrals grey
+function hpCol(u,p){if(u.f===PLAYER)return p>.6?'#7cc46a':p>.3?'#e0b43c':'#ff7a3c';if(blocOf(u.f)==='N')return'#bdb7a0';return isEnemy(PLAYER,u.f)?'#e5392c':'#4f9be8'}
+// surname for the map plate (Chinese names put the family name first)
+function shortName(g,f){const w=g.name.split(' ');if(f==='CHN')return w[0];const n=w.length;return n>2&&w[n-2]==='de'?'de '+w[n-1]:w[n-1]}
+// commander medallion + name plate, drawn after every unit and city so nothing covers it
+function drawGenTag(u){
+  const g=genOf(u);if(!g)return;const x=u.px,y=u.py;
+    const mx=x-6,my=y-44,mr=15;
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.arc(mx+1.5,my+2,mr+2,0,7);ctx.fill();
+    ctx.drawImage(portraitSprite(u.f,g.rank,g.br==='nav',u.f+'|'+g.id),mx-mr,my-mr,mr*2,mr*2);
+    ctx.strokeStyle='#ffd870';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my,mr+.5,0,7);ctx.stroke();
+    const nm=g.title+' '+shortName(g,u.f);ctx.font='600 10px Oswald,"Arial Narrow",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+    const tw=ctx.measureText(nm).width;const bx2=mx+mr-2,by2=my-8;
+    ctx.fillStyle='rgba(28,20,10,.92)';rrect(ctx,bx2,by2,tw+12,15,4);ctx.fill();ctx.strokeStyle='#c9a54a';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#ffe08a';ctx.fillText(nm,bx2+7,by2+7.8);
+    for(let i=0;i<g.rank;i++)starAt(ctx,bx2+8+i*6.2,by2+19.5,2.6,'#ffd85a');
+}
+function drawPreview(){
+  if(S.unit&&S.targets.length&&S.unit.f===PLAYER){const a=S.unit;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+      for(const t of S.targets){const p=h2p(t.c,t.r),d=hdist(a,t),e=Math.round(estDmg(a,t,d)),ce=Math.round(counterEst(a,t,d)),hp=t.u?t.u.hp:t.city.hp,kill=e>=hp;
+        const y=p.y-HS*.95,w=ce?62:42;ctx.fillStyle='rgba(18,16,10,.82)';rrect(ctx,p.x-w/2,y-10,w,20,6);ctx.fill();ctx.strokeStyle=kill?'#ffd85a':'#a84a3a';ctx.lineWidth=1.2;ctx.stroke();
+        ctx.font='700 12px Oswald,sans-serif';ctx.fillStyle=kill?'#ffd85a':'#ff8a70';ctx.fillText((kill?'☠ ':'−')+(kill?'':e),ce?p.x-12:p.x,y+.5);
+        if(ce){ctx.fillStyle='#bfe6ff';ctx.font='600 10.5px Oswald,sans-serif';ctx.fillText('↩'+ce,p.x+17,y+.5)}}
+      ctx.restore()}
+}
+function oosMark(x,y){ctx.fillStyle='#c8641c';ctx.beginPath();ctx.arc(x-19,y-17,5.5,0,7);ctx.fill();ctx.strokeStyle='#14150f';ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',x-19,y-16.5)}
+function drawUnit(u,now){
+  const x=u.px,y=u.py;
+  const dim=u.f===PLAYER&&G.cur===PLAYER&&u.attacked&&u.moved;
+  if(S.unit===u){ctx.strokeStyle=`rgba(255,220,90,${.6+.4*Math.sin(now/180)})`;ctx.lineWidth=2.5;hexPath(u.px,u.py,HS-4);ctx.stroke()}
+  const gc=genOf(u);
+  if(gc){const a=.55+.25*Math.sin(now/300);const gr=ctx.createRadialGradient(x,y+6,4,x,y+6,32);gr.addColorStop(0,`rgba(255,214,90,${a})`);gr.addColorStop(1,'rgba(255,214,90,0)');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x,y+6,34,13,0,0,7);ctx.fill();
+    ctx.strokeStyle=`rgba(255,220,110,${.7+.3*Math.sin(now/300)})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+7,27,8,0,0,7);ctx.stroke()}
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x+2,y+8,24,6,0,0,7);ctx.fill();
+  if(embarked(u)){ctx.fillStyle='#4a5c64';ctx.beginPath();ctx.moveTo(x-26,y);ctx.lineTo(x+28,y);ctx.lineTo(x+21,y+10);ctx.lineTo(x-21,y+10);ctx.closePath();ctx.fill();ctx.fillStyle='#d8d2b8';ctx.fillRect(x-22,y+1,44,1.3)}
+  if(dim)ctx.globalAlpha=.55;
+  ctx.drawImage(unitSprite(u.type,u.f),x-36,y-34,72,45);
+  ctx.globalAlpha=1;
+  const rel=u.f===PLAYER?'#3fbf4a':blocOf(u.f)==='N'?'#a8a290':isEnemy(PLAYER,u.f)?'#e0392c':'#3f8fe0';
+  { // the nation's flag, framed in the relationship colour (green = you, blue = ally, red = enemy, grey = neutral)
+    const fx=x-37,fy=y+4,fw=23,fh=15.5;ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(fx+1,fy+1.5,fw+2,fh+2);
+    ctx.fillStyle=rel;ctx.fillRect(fx-1.2,fy-1.2,fw+2.4,fh+2.4);ctx.drawImage(flagSprite(u.f),fx,fy,fw,fh);
+    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.6;ctx.strokeRect(fx,fy,fw,fh)}
+  const mh=maxHp(u),p=Math.max(0,u.hp)/mh,bw=30,bx=x-13,by=y+10;
+  ctx.fillStyle='rgba(15,12,8,.9)';ctx.fillRect(bx-1,by-1,bw+2,6);
+  ctx.fillStyle=hpCol(u,p);ctx.fillRect(bx,by,bw*p,4);
+  ctx.font='600 10px Oswald,"Arial Narrow",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(10,8,5,.9)';const hp=String(Math.max(0,u.hp));ctx.strokeText(hp,bx,by+11);
+  ctx.fillStyle=isEnemy(PLAYER,u.f)&&blocOf(u.f)!=='N'?'#ffb0a4':'#f5ecd0';ctx.fillText(hp,bx,by+11);
+  if(u.lv){ // gold rank chevrons stacked above the badge
+    ctx.strokeStyle='#1a1208';ctx.lineWidth=4;ctx.lineJoin='miter';const cx=x-24;
+    for(let i=0;i<GRADES[u.lv].chev;i++){const cy=y-1-i*4.6;ctx.beginPath();ctx.moveTo(cx-5,cy+2);ctx.lineTo(cx,cy-2);ctx.lineTo(cx+5,cy+2);ctx.stroke()}
+    ctx.strokeStyle='#f0c850';ctx.lineWidth=2;
+    for(let i=0;i<GRADES[u.lv].chev;i++){const cy=y-1-i*4.6;ctx.beginPath();ctx.moveTo(cx-5,cy+2);ctx.lineTo(cx,cy-2);ctx.lineTo(cx+5,cy+2);ctx.stroke()}
+    ctx.lineJoin='round';
+  }
+  const g=genOf(u);
+  const m=morale(u);
+  if(m!=='Normal'){ctx.fillStyle=moraleCol(m);ctx.beginPath();ctx.arc(x+24,y+12,4.5,0,7);ctx.fill();ctx.fillStyle='#14150f';ctx.font='900 7px sans-serif';ctx.textAlign='center';ctx.fillText(m==='High'?'▲':m==='Low'?'▼':'!',x+24,y+12.4)}
+}
+function render(now){
+  if(Math.abs(cam.tz-cam.z)>.001)zoomAt(cam.ax||W/2,cam.ay||H/2,cam.z+(cam.tz-cam.z)*.25);
+  if(camAnim){const t=Math.min(1,(now-camAnim.t0)/350),e=1-(1-t)**3;cam.x=camAnim.fx+(camAnim.tx-camAnim.fx)*e;cam.y=camAnim.fy+(camAnim.ty-camAnim.fy)*e;clampCam();if(t>=1)camAnim=null}
+  if(!G)return;
+  if(!baseBuilt)buildBase();
+  if(tintDirty&&now-tintAt>700)buildTint();
+  const v0=s2w(0,hudH()-40),v1=s2w(W,H);
+  const r0=Math.max(0,Math.floor((v0.y-PAD)/(HS*SQ3))-1),r1=Math.min(ROWS-1,Math.ceil((v1.y-PAD)/(HS*SQ3))+1);
+  const[cc0,cc1]=colRange(v0.x,v1.x);
+  const count=(cc1-cc0+1)*(r1-r0+1),far=count>2600||cam.z<.16;
+  if(G.fog&&G.started)visSet();
+  const vk=[cam.x.toFixed(1),cam.y.toFixed(1),cam.z.toFixed(4),vbuf.width,vbuf.height,mapVer,far,G.wx,G.fog?visVer:0].join('|');
+  if(vk!==vkey){withCtx(vbuf,()=>drawMapLayer(v0,v1,r0,r1,far,count));vkey=vk}
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(vbuf,0,0);
+  ctx.lineJoin='round';
+  const px=1/cam.z;
+  const sel=S.unit,tset=new Set(S.targets.map(t=>key(t.c,t.r)));
+  const hv=hover&&hover.r>=0&&hover.r<ROWS?{c:wrapC(hover.c),r:hover.r}:null;
+  for(const off of copies(v0.x,v1.x)){
+    ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(cam.x+off*cam.z),DPR*cam.y);
+    const lx0=v0.x-off-HS*2,lx1=v1.x-off+HS*2,ly0=v0.y-HS*2,ly1=v1.y+HS*2;
+    const vis=(x,y)=>x>lx0&&x<lx1&&y>ly0&&y<ly1;
+    const vc=G.cities.filter(k=>{const p=h2p(k.c,k.r);return vis(p.x,p.y)});
+    const OB=G.sc&&SCEN[G.sc].obj;if(OB)for(const k of vc)if(OB.includes(k.name)){const p=h2p(k.c,k.r);ctx.strokeStyle=`rgba(255,216,90,${.55+.35*Math.sin(now/260)})`;ctx.lineWidth=(far?2.5:4)*(far?px:1);ctx.beginPath();ctx.arc(p.x,p.y,far?11*px:HS*1.05,0,7);ctx.stroke()}
+    if(!far)for(const k of vc){if(k.hp>=k.max*.5)continue;const p=h2p(k.c,k.r),n=k.hp<k.max*.2?4:2;for(let i=0;i<n;i++){const ph=((now/2200)+i/n+k.c*.13)%1,x=p.x-10+i*7+Math.sin(ph*6+i)*4,y=p.y-14-ph*46;ctx.fillStyle=`rgba(${k.hp===0?'40,36,32':'70,66,60'},${.55*(1-ph)})`;ctx.beginPath();ctx.arc(x,y,5+ph*11,0,7);ctx.fill()}
+      if(k.hp<k.max*.2){ctx.fillStyle=`rgba(255,${120+Math.round(60*Math.sin(now/90+k.c))},30,.75)`;ctx.beginPath();ctx.arc(p.x-6,p.y-8,3.5,0,7);ctx.arc(p.x+7,p.y-5,2.8,0,7);ctx.fill()}}
+    for(const k of vc){const p=h2p(k.c,k.r);if(far){ctx.fillStyle=fcol(k.owner);ctx.beginPath();ctx.arc(p.x,p.y,(k.capital?5:3.5)*px,0,7);ctx.fill();ctx.strokeStyle='#f2ecd4';ctx.lineWidth=1.2*px;ctx.stroke()}else drawCity(k,p.x,p.y)}
+    if(S.reach)for(const n of S.reach.values()){if(!n.end||(sel&&n.c===sel.c&&n.r===sel.r))continue;const p=h2p(n.c,n.r);if(!vis(p.x,p.y))continue;hexPath(p.x,p.y,HS-2);ctx.fillStyle='rgba(70,140,235,.38)';ctx.fill();ctx.strokeStyle='rgba(150,200,255,.75)';ctx.lineWidth=1.5;ctx.stroke()}
+    for(const t of S.targets){const p=h2p(t.c,t.r);hexPath(p.x,p.y,HS-2);ctx.fillStyle=`rgba(230,60,45,${.32+.12*Math.sin(now/200)})`;ctx.fill();ctx.strokeStyle='#ff8a70';ctx.lineWidth=2;ctx.stroke()}
+    for(const h of S.spawns){const p=h2p(h.c,h.r);hexPath(p.x,p.y,HS-2);ctx.fillStyle='rgba(110,210,110,.4)';ctx.fill();ctx.strokeStyle='#bff0a8';ctx.lineWidth=2;ctx.stroke()}
+    if(S.appoint){const g=G.gens[PLAYER].find(x=>x.id===S.appoint);if(g)for(const u of G.units){if(u.f!==PLAYER||u.gen||!fitsGeneral(g,u))continue;const p=h2p(u.c,u.r);if(!vis(p.x,p.y))continue;hexPath(p.x,p.y,HS-2);ctx.fillStyle=`rgba(255,210,90,${.22+.12*Math.sin(now/200)})`;ctx.fill();ctx.strokeStyle='#ffd870';ctx.lineWidth=2.5;ctx.stroke()}}
+    if(S.city){const p=h2p(S.city.c,S.city.r);hexPath(p.x,p.y,HS-3);ctx.strokeStyle='#ffd85a';ctx.lineWidth=2.5;ctx.stroke()}
+    if(hv&&!far){const p=h2p(hv.c,hv.r);hexPath(p.x,p.y,HS-1);ctx.strokeStyle='rgba(255,250,220,.8)';ctx.lineWidth=1.5;ctx.stroke()}
+    if(!far||cam.z>.09)for(const u of G.units){
+      // a unit mid-move may sit just outside its canonical span
+      if(G.fog&&hiddenU(u))continue;
+      let x=u.px;if(!vis(x,u.py)){if(vis(x+PERIOD,u.py))x+=PERIOD;else if(vis(x-PERIOD,u.py))x-=PERIOD;else continue}
+      if(far){if(u.gen)starAt(ctx,x,u.py-7*px,4.5*px,'#ffd85a');ctx.fillStyle=fcol(u.f);const s=4*px;ctx.fillRect(x-s,u.py-s*.7,s*2,s*1.4);ctx.strokeStyle=u.f===PLAYER?'#9be07c':isEnemy(PLAYER,u.f)&&blocOf(u.f)!=='N'?'#ff4a3a':'#f2ecd4';ctx.lineWidth=1.2*px;ctx.strokeRect(x-s,u.py-s*.7,s*2,s*1.4)}
+      else{const ox=u.px;u.px=x;const inCity=cityAt(u.c,u.r);if(inCity){ctx.save();ctx.translate(x,u.py+11);ctx.scale(.8,.8);ctx.translate(-x,-u.py)}drawUnit(u,now);if(inCity)ctx.restore();if(u.oos&&blocOf(u.f)===blocOf(PLAYER))oosMark(x,u.py);u.px=ox}
+    }
+    if(!far)for(const k of vc){const p=h2p(k.c,k.r);drawCityHUD(k,p.x,p.y,false)}
+    if(!far)for(const u of G.units){if(!u.gen||hiddenU(u))continue;let x=u.px;if(!vis(x,u.py)){if(vis(x+PERIOD,u.py))x+=PERIOD;else if(vis(x-PERIOD,u.py))x-=PERIOD;else continue}const ox=u.px;u.px=x;drawGenTag(u);u.px=ox}
+    else if(cam.z>.07){
+      ctx.font=`600 ${11*px}px Oswald,"Arial Narrow",sans-serif`;ctx.textAlign='center';ctx.textBaseline='bottom';
+      for(const k of vc){if(!(k.capital||k.tier>=2||cam.z>.14))continue;const p=h2p(k.c,k.r);
+        ctx.lineWidth=3*px;ctx.strokeStyle='rgba(20,21,15,.85)';ctx.strokeText(k.name,p.x,p.y-6*px);ctx.fillStyle=blocOf(k.owner)==='N'?'#ece6cb':lighten(fcol(k.owner),.55);ctx.fillText(k.name,p.x,p.y-6*px)}
+    }
+    if(hv&&sel&&tset.has(key(hv.c,hv.r))){
+      const tg=S.targets.find(t=>t.c===hv.c&&t.r===hv.r),d=hdist(sel,tg),e=Math.round(estDmg(sel,tg,d)),ce=Math.round(counterEst(sel,tg,d));
+      const p=h2p(tg.c,tg.r),txt=`Est. ${e} dmg${ce?` · counter ${ce}`:' · no counter'}`;
+      ctx.font='700 10px Segoe UI,sans-serif';ctx.textBaseline='middle';const tw=ctx.measureText(txt).width+12;
+      ctx.fillStyle='rgba(20,21,15,.92)';ctx.fillRect(p.x-tw/2,p.y-HS-16,tw,16);ctx.fillStyle='#ffd0b8';ctx.textAlign='center';ctx.fillText(txt,p.x,p.y-HS-7.5);
+    }
+    drawPreview();
+    for(const p of planes){let t=(now-p.t0)/p.ms;if(t<0||t>=1)continue;
+      const e=t<.5?2*t*t:1-2*(1-t)*(1-t);let x=p.ax+(p.bx-p.ax)*e,y=p.ay+(p.by-p.ay)*e-Math.sin(t*Math.PI)*26;
+      if(!vis(x,y)){if(vis(x+PERIOD,y))x+=PERIOD;else if(vis(x-PERIOD,y))x-=PERIOD;else continue}
+      const sp=unitSprite(p.sp,p.f),w=p.sp==='bmb'?92:p.sp==='tpt'||p.sp==='chute'?80:66,ang=Math.atan2(p.by-p.ay,p.bx-p.ax);
+      const img=p.sp==='chute'?unitSprite('tpt',p.f):sp;
+      ctx.save();ctx.globalAlpha=p.back?Math.min(1,(1-t)*2.5)*.95:1;
+      ctx.translate(x+10,y+22);ctx.rotate(ang);ctx.globalAlpha*=.22;ctx.filter='brightness(0)';ctx.drawImage(img,-w/2,-w*.31,w,w*.625);ctx.filter='none';ctx.restore();
+      ctx.save();ctx.globalAlpha=p.back?Math.min(1,(1-t)*2.5):1;ctx.translate(x,y);ctx.rotate(ang);ctx.drawImage(img,-w/2,-w*.31,w,w*.625);ctx.restore()}
+    for(const q of parts){const t=(now-q.t0)/1000;if(t>=q.life)continue;
+      if(q.flash){const k=t/q.life;if(!vis(q.x,q.y))continue;const gr=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,14);gr.addColorStop(0,`rgba(255,250,210,${1-k})`);gr.addColorStop(.4,`rgba(255,190,70,${.8*(1-k)})`);gr.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(q.x,q.y,14,0,7);ctx.fill();continue}
+      if(q.trail){if(t<0)continue;const k=t/q.life;if(!vis(q.x,q.y))continue;if(q.trail==='dust'){ctx.fillStyle=`rgba(150,130,95,${.45*(1-k)})`;ctx.beginPath();ctx.arc(q.x,q.y-k*6,4+10*k,0,7);ctx.fill()}else{ctx.strokeStyle=`rgba(235,245,255,${.6*(1-k)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,5+14*k,.3,Math.PI-.3);ctx.stroke()}continue}
+      if(q.mush){const k=Math.min(1,t/1.4),a=t>q.life*.6?1-(t-q.life*.6)/(q.life*.4):1;if(!vis(q.x,q.y))continue;ctx.globalAlpha=a;
+        const top=q.y-30-110*k,R2=18+44*k;const gr=ctx.createLinearGradient(0,top-R2,0,q.y);gr.addColorStop(0,'#fff0c8');gr.addColorStop(.35,'#ff9a3c');gr.addColorStop(.7,'#7a6a5a');gr.addColorStop(1,'#4a443c');ctx.fillStyle=gr;
+        ctx.beginPath();ctx.moveTo(q.x-8-6*k,q.y);ctx.quadraticCurveTo(q.x-6,top+R2*.5,q.x-10,top+R2*.4);ctx.lineTo(q.x+10,top+R2*.4);ctx.quadraticCurveTo(q.x+6,top+R2*.5,q.x+8+6*k,q.y);ctx.fill();
+        ctx.beginPath();ctx.ellipse(q.x,top,R2,R2*.62,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,240,200,.5)';ctx.beginPath();ctx.ellipse(q.x,q.y-4,40*k+12,9*k+3,0,0,7);ctx.fill();ctx.globalAlpha=1;continue}
+      if(q.chute){if(t<0)continue;const k=t/q.life,y=q.y-70*(1-k),sc=1.15-.35*k;if(!vis(q.x,y))continue;const sp=unitSprite('chute',q.f);ctx.globalAlpha=k>.85?(1-k)/.15:1;ctx.drawImage(sp,q.x-26*sc,y-38*sc,52*sc,32.5*sc);ctx.globalAlpha=1;continue}
+      if(q.shell){const k=t/q.life,x=q.ax+(q.bx-q.ax)*k,y=q.ay+(q.by-q.ay)*k-Math.sin(k*Math.PI)*40;ctx.fillStyle='#fff1b0';ctx.beginPath();ctx.arc(x,y,2.6,0,7);ctx.fill();continue}
+      ctx.globalAlpha=1-t/q.life;ctx.fillStyle=q.col;ctx.beginPath();ctx.arc(q.x+q.vx*t,q.y+q.vy*t+30*t*t,q.r,0,7);ctx.fill();ctx.globalAlpha=1}
+    for(const f of floats){const t=(now-f.t0)/1100;if(t>=1)continue;ctx.globalAlpha=t<.75?1:1-(t-.75)/.25;
+      ctx.font=`400 ${Math.round(14*f.sc)}px "Black Ops One",Oswald,Impact,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=3.5;ctx.strokeStyle='#14150f';const y=f.y-30*t;ctx.strokeText(f.txt,f.x,y);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,y);ctx.globalAlpha=1}
+  }
+  if(G.flash&&now-G.flash<900){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(255,250,235,${1-(now-G.flash)/900})`;ctx.fillRect(0,0,cv.width,cv.height)}
+  parts=parts.filter(q=>(now-q.t0)/1000<q.life);planes=planes.filter(p=>now-p.t0<p.ms);floats=floats.filter(f=>now-f.t0<1100);
+  // minimap (one period; viewport may straddle the seam)
+  mctx.setTransform(1,0,0,1,0,0);mctx.drawImage(miniCache,0,0,mini.width,mini.height);
+  const sx=mini.width/PERIOD,sy=mini.height/MAPH,vx=wrapX(v0.x)-PAD,vw=(v1.x-v0.x),vy=(v0.y+40/cam.z)*sy,vh=(v1.y-v0.y-40/cam.z)*sy;
+  mctx.strokeStyle='#ffe27a';mctx.lineWidth=1.5*DPR;
+  for(const o of[0,-PERIOD])mctx.strokeRect((vx+o)*sx,vy,Math.min(vw,PERIOD)*sx,vh);
+}
+function loop(now){render(now);requestAnimationFrame(loop)}
+
+// ================= BOOT =================
+try{document.fonts.ready.then(()=>{mapVer++;tintDirty=true})}catch(e){}
+resize();newGame('GBR');requestAnimationFrame(loop);showMenu();
+window.__G=()=>G;window.__snap=()=>snapshot();window.__LAND=()=>LANDP;window.__h2p=h2p;window.__dims=()=>[COLS,ROWS];window.__movOf=movOf;window.__sc=stepCost;window.__wxAt=wxAt;window.__reach=computeReach;window.__nbrs=nbrs;window.__unitAt=unitAt;window.__cityAt=cityAt;window.__tileT=tileT;window.__UT=UT;window.__isEnemy=isEnemy;window.__bloc=blocOf;window.__gx=(u,n)=>gainXp(u,n);window.__SFX=SFX;window.__kill=u=>kill(u);window.__capture=(n,f)=>{const k=G.cities.find(c=>c.name===n);k.hp=0;capture(k,f)};window.__cam=cam;
+}
+</script>
+</body>
+</html>
