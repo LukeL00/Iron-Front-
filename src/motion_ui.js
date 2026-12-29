@@ -1,0 +1,47 @@
+// Iron Front: what moves, and how. A war room: papers land on the table, stamps come down hard, counters roll.
+{
+  const $ = id => document.getElementById(id), M = MX, { E, go } = M, GOLD = '#ffd870', all = (e, s) => [...e.querySelectorAll(s)];
+  M.start({ z: 40, skip: '#drawer .dh canvas' });
+  // ---- the main menu
+  const menu = $('menu'), foot = document.querySelector('.mfoot');
+  const menuIn = () => { M.stay(menu); M.stay(foot); go(menu, { opacity: [0, 1] }, { duration: 260, fade: 'in' }); M.letters(menu.querySelector('.mt h1'), { opacity: [0, 1], transform: ['translateY(-34px) scale(1.7)', 'none'] }, { step: 38, delay: 80 }); go(menu.querySelector('.mt p'), M.RISE, { delay: 260, duration: 380 }); M.stagger(all(menu, '.bloc,.pc,.scd,#mlist>.row>button'), M.RISE, { delay: 200, step: 26 }); go(foot, { transform: ['translateY(100%)', 'none'] }, { delay: 180, duration: 420 }); };
+  const menuOut = () => { // the table lifts away and the map comes up to meet you
+    M.leave(menu, 'block', { opacity: [1, 0], transform: ['none', 'scale(1.14)'] }, { duration: 320, easing: E.soft }); M.leave(foot, 'flex', { transform: ['none', 'translateY(110%)'] }, { duration: 220 }); hudIn(); };
+  const hudIn = () => { go($('hud'), { transform: ['translateY(-110%)', 'none'] }, { delay: 140, duration: 460 }); M.stagger($('side').children, { opacity: [0, 1], transform: ['translateX(70px)', 'none'] }, { delay: 200, step: 45, easing: E.spring, duration: 480 }); go($('bEnd'), { scale: ['0', '1'], rotate: ['-160deg', '0deg'] }, { delay: 300, duration: 560, easing: E.spring }); go($('mini'), { opacity: [0, 1], transform: ['translate(-40px,40px)', 'none'] }, { delay: 220, duration: 420 }); };
+  M.toggled(menu, 'open', menuIn, menuOut);
+  if (menu.classList.contains('open')) menuIn();
+  M.text($('msel'), () => go($('msel'), { opacity: [0, 1], transform: ['translateX(-14px)', 'none'] }, { duration: 260 }));
+  M.text($('mstart'), (n, o) => M.morph($('mstart'), o));
+  M.seen($('mstart'), () => { if (!$('mstart').disabled) M.glow($('mstart'), GOLD, { duration: 1100 }); }, { attributes: true, attributeFilter: ['disabled'] });
+  let lastSc = null; menu.addEventListener('click', e => { const b = e.target.closest('.pc[data-p],.pc[data-sc]'); if (b) { const f = b.querySelector('canvas'); if (f) go(f, { transform: ['none', 'perspective(120px) rotateY(24deg) skewY(-3deg)', 'perspective(120px) rotateY(-14deg)', 'none'] }, { duration: 520, easing: 'ease-out' }); M.glow(b, GOLD); const sc = b.dataset.sc; if (sc && sc !== lastSc) { lastSc = sc; go($('scd'), { opacity: [0, 1], filter: ['blur(5px)', 'blur(0)'] }, { duration: 320 }); } return; } const t = e.target.closest('#fogT,#diffT,#plT'); if (t) go(t, { scale: ['1 1', '1.08 .86', '.97 1.06', '1 1'] }, { duration: 320 }); });
+  // ---- papers on the table
+  const modal = $('modal'), mbox = $('mbox'); let title = '';
+  const headOf = () => (mbox.querySelector('h2,.mast') || {}).textContent || '';
+  const from = () => { const t = M.tap; if (!t) return '50% 60%'; const r = mbox.getBoundingClientRect(); return `${Math.round(t.x - r.left)}px ${Math.round(t.y - r.top)}px`; };
+  const inside = d => { const paper = mbox.querySelector('.paper'), big = mbox.querySelector('h2.big');
+    if (paper) { M.stagger(paper.children, { opacity: [0, 1], transform: ['translateY(10px)', 'none'] }, { delay: 360, step: 60 }); return; }
+    if (big) { M.letters(big, { opacity: [0, 1], transform: ['scale(3.4) rotate(-6deg)', 'none'] }, { step: 60, duration: 380, easing: E.out, delay: 140 }); go(mbox, { translate: ['0 0', '0 5px', '0 -3px', '0 0'] }, { delay: 420, duration: 240 }); all(mbox, '.grid b').forEach((b, i) => M.roll(b, '0', b.textContent, { delay: 460 + i * 80, duration: 800 })); M.stagger(all(mbox, '.rec tr,.tl div'), M.RISE, { delay: 620 }); return; }
+    M.stagger(all(mbox, '.li,ul>li,.chips .chip,.mgrid button,.row>button,.rec tr,.tl div'), M.RISE, { delay: d, step: 24, most: 9 }); };
+  const boxIn = () => { M.stay(modal); title = headOf(); const paper = mbox.querySelector('.paper'); go(modal, { opacity: [0, 1] }, { duration: 160, fade: 'in' });
+    if (paper) go(mbox, { opacity: [0, 1, 1], transform: ['scale(.08) rotate(-620deg)', 'scale(1.05) rotate(4deg)', 'none'] }, { duration: 720, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    else { mbox.style.transformOrigin = from(); go(mbox, { opacity: [0, 1], transform: ['scale(.3)', 'none'] }, { duration: 420, easing: E.spring }); } inside(90); };
+  M.toggled(modal, 'open', boxIn, () => { title = ''; const t = M.tap, r = mbox.getBoundingClientRect(); void t; M.leave(modal, 'flex', { opacity: [1, 0] }, { duration: 190, kids: r.width ? [[mbox, { transform: ['none', 'translateY(26px) scale(.9)'] }]] : null }); });
+  M.seen(mbox, () => { if (!modal.classList.contains('open')) return; const h = headOf(); if (!title || h === title) { if (h === title) same(); return; } title = h; go(mbox, { opacity: [.2, 1], transform: ['translateX(34px)', 'none'] }, { duration: 300 }); inside(40); }, { childList: true });
+  // the same paper again, after something on it changed: only the change moves
+  let pips = {}; const readPips = () => Object.fromEntries(all(mbox, '.li').map(l => [(l.querySelector('b') || {}).textContent, (l.querySelector('.pips') || {}).textContent])); const same = () => { const n = readPips(); for (const l of all(mbox, '.li')) { const k = (l.querySelector('b') || {}).textContent; if (pips[k] && pips[k] !== n[k]) { go(l.querySelector('.pips'), { scale: ['1 1', '1.5 1.5', '1 1'] }, { duration: 420 }); M.glow(l, '#8fd8dc'); } } pips = n; }; M.seen(mbox, () => { pips = readPips(); }, { childList: true });
+  // ---- the drawer
+  const drawer = $('drawer'); let dt = '', dOpen = false; M.seen(drawer, () => { const n = (drawer.querySelector('h3') || {}).textContent || '', op = drawer.classList.contains('open'), fresh = op && (!dOpen || n !== dt); dOpen = op; if (!fresh) return; dt = n; go(drawer.querySelector('.dh'), { opacity: [0, 1], transform: ['translateX(-22px)', 'none'] }, { duration: 300, delay: 50 }); M.stagger(all(drawer, '.grid>span,.genrow,.gr,.card,.yard,.chip'), { opacity: [0, 1], transform: ['translateY(18px) scale(.96)', 'none'] }, { delay: 90, step: 22, most: 12 }); all(drawer, '.hpb i').forEach(b => { b.style.transformOrigin = '0 50%'; go(b, { transform: ['scaleX(0)', 'none'] }, { delay: 160, duration: 620 }); }); }, { childList: true, attributes: true, attributeFilter: ['class'] });
+  let gr = null; drawer.addEventListener('click', e => { const g = e.target.closest('.gr'); if (g) { const o = drawer.querySelector('.gr.on'); gr = o && M.box(o); queueMicrotask(() => { const n = drawer.querySelector('.gr.on'); if (gr && n) M.glide(gr, n, { color: GOLD, opacity: .4 }); gr = null; }); } });
+  // ---- along the top
+  for (const id of ['hGold', 'hInd', 'hTech', 'hOil', 'hTurn']) M.text($(id), (n, o) => { if (document.body.classList.contains('inmenu')) return; M.roll($(id), o, n); });
+  M.text($('hDate'), (n, o) => { if (!document.body.classList.contains('inmenu')) { M.morph($('hDate'), o); go(document.querySelector('.plaque'), { scale: ['1 1', '1.06 .94', '1 1'] }, { duration: 360 }); } });
+  M.seen($('bSnd'), () => M.swap($('bSnd').firstElementChild), { childList: true }); M.text($('bSpd'), (n, o) => M.morph($('bSpd'), o));
+  $('bEnd').addEventListener('click', () => go($('bEnd').querySelector('svg'), { rotate: ['0deg', '360deg'] }, { duration: 620 }));
+  const ai = $('aiNote'); M.toggled(ai, 'on', () => { M.stay(ai); go(ai, { opacity: [0, 1], translate: ['0 -24px', '0 0'], scale: ['.7 1', '1 1'] }, { duration: 380, easing: E.spring }); }, () => M.leave(ai, 'block', { opacity: [1, 0], translate: ['0 0', '0 -20px'] })); M.text(ai, () => go(ai, { opacity: [.2, 1], filter: ['blur(4px)', 'blur(0)'] }, { duration: 240 }));
+  // ---- words that come and go
+  const ban = $('banner'); M.seen(ban, () => { if (ban.classList.contains('on')) go(ban, { opacity: [0, 1, 1], transform: ['scale(2.4)', 'scale(.96)', 'none'], letterSpacing: ['.6em', '.18em', '.18em'] }, { duration: 420 }); }, { attributes: true, attributeFilter: ['class'], childList: true });
+  const toast = $('toast'); M.seen(toast, () => { if (toast.classList.contains('on')) go(toast, { opacity: [0, 1, 1], translate: ['0 -26px', '0 3px', '0 0'], scale: ['.7 .7', '1.04 .95', '1 1'] }, { duration: 340 }); }, { attributes: true, attributeFilter: ['class'], childList: true });
+  M.toggled($('bUndo'), 'on', () => { M.stay($('bUndo')); go($('bUndo'), { opacity: [0, 1], transform: ['translateX(60px)', 'none'] }, { duration: 400, easing: E.spring }); }, () => M.leave($('bUndo'), 'block', { opacity: [1, 0], transform: ['none', 'translateX(60px)'] }));
+  const tut = $('tut'); M.toggled(tut, 'on', () => { M.stay(tut); go(tut, { opacity: [0, 1], transform: ['translateY(-30px) scale(.94)', 'none'] }, { duration: 420, easing: E.spring }); }, () => M.leave(tut, 'flex', { opacity: [1, 0], transform: ['none', 'translateY(-24px)'] })); let tt = ''; M.seen(tut, () => { const n = tut.textContent; if (tut.classList.contains('on') && n !== tt) go(tut.firstElementChild, { opacity: [0, 1], transform: ['translateX(20px)', 'none'] }, { duration: 300 }); tt = n; }, { childList: true });
+  M.toggled($('edbar'), 'on', () => { M.stay($('edbar')); go($('edbar'), { transform: ['translateY(100%)', 'none'] }, { duration: 380 }); }, () => M.leave($('edbar'), 'flex', { transform: ['none', 'translateY(100%)'] }));
+}

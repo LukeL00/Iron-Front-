@@ -25,8 +25,8 @@ icon-192.png, icon-512.png
 build.sh               src/ → index.html
 src/
   template.html        the game: HTML, CSS and all game logic (~1,800 lines of dense JS)
-                       holds three placeholders that build.sh fills in:
-                       /*SFX*/  /*SPRITES*/  /*MAPDATA*/
+                       holds four placeholders that build.sh fills in:
+                       /*SFX*/  /*SPRITES*/  /*MAPDATA*/  /*MOTION*/
   sfx.js               Web Audio sound effects, plus a music engine that harmonises public-domain
                        national tunes (God Save the King, La Marseillaise, …)
   sprites_base.js      nation styles (STYLES), flags, tanks, infantry, artillery, battleship,
@@ -39,6 +39,8 @@ src/
   planes.js            fighter, bomber, transport, paratrooper, anti-tank gun, rocket truck,
                        super-heavy tank
   map.json             map data (see "Map data")
+  motion.js              shared transitions engine: only watches the page, never touches game state or saves
+  motion_ui.js           what moves in this game (menu, papers, drawer, counters); respects reduced motion
 tools/                 map generators (Natural Earth → hex grid + vector coast) and the coastline fix
 tests/                 Playwright smoke tests (python3 + playwright + chromium); they load ../index.html
 ```
