@@ -792,6 +792,10 @@ const SFX=(()=>{
     return ac}
   const unlock=()=>{init();if(ac&&ac.state==='suspended')ac.resume();startMusic()};
   ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,unlock,{passive:true}));
+  // Leaving the game (home button, another app, screen off) pauses all sound; coming back carries on from the same note
+  const rest=()=>{if(ac&&ac.state==='running')ac.suspend().catch(()=>{})},wake=()=>{if(ac&&!document.hidden&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{})};
+  document.addEventListener('visibilitychange',()=>document.hidden?rest():wake());
+  addEventListener('pagehide',rest);addEventListener('pageshow',wake);
   const ok=(k,gap=40)=>{if(!on||!ac||ac.state!=='running')return false;const n=performance.now();if(last[k]&&n-last[k]<gap)return false;last[k]=n;return true};
   function env(t,a,peak,dec,dest){const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec);g.connect(dest||master);return g}
   function noise(t,dur,type,freq,q,peak,a=.004,dest){const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.loopStart=Math.random();const f=ac.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(freq,t);if(q)f.Q.value=q;
